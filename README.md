@@ -1,4 +1,4 @@
-# Auviel Upload Tool - GGA v1.0.2
+# Auviel Upload Tool - GGA v1.0.3
 
 A secure, production-ready web application designed to help sellers on marketplaces like eBay, Etsy, or Shopify quickly generate SEO-optimized product listings using OpenAI's API and image recognition.
 
