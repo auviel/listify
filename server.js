@@ -1,0 +1,230 @@
+const express = require('express');
+const multer = require('multer');
+const path = require('path');
+const OpenAI = require('openai');
+const cors = require('cors');
+require('dotenv').config({ path: ['.env.local', '.env'] });
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+app.use(express.static('public'));
+
+// Serve static files
+app.use(express.static('public'));
+
+// OpenAI configuration
+const openai = new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY,
+});
+
+// Multer configuration for file uploads
+const storage = multer.memoryStorage();
+const upload = multer({
+    storage: storage,
+    limits: {
+        fileSize: 20 * 1024 * 1024, // 20MB limit
+        files: 10 // Max 10 files
+    },
+    fileFilter: (req, file, cb) => {
+        // Check file type - allow images and HEIC files (which may not have correct mimetype)
+        if (file.mimetype.startsWith('image/') || 
+            file.originalname.toLowerCase().endsWith('.heic') ||
+            file.originalname.toLowerCase().endsWith('.heif')) {
+            cb(null, true);
+        } else {
+            cb(new Error('Only image files are allowed!'), false);
+        }
+    }
+});
+
+// Rate limiting middleware
+const rateLimit = require('express-rate-limit');
+const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 10, // Limit each IP to 10 requests per windowMs
+    message: 'Too many requests from this IP, please try again later.',
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+app.use('/api/generate', limiter);
+
+// Routes
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+// Handle root route
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+// API endpoint for generating listings
+app.post('/api/generate', upload.array('images', 10), async (req, res) => {
+    try {
+        if (!req.files || req.files.length === 0) {
+            return res.status(400).json({ error: 'No images uploaded' });
+        }
+
+        // Convert images to base64 - optimize for speed by using only the first image
+        const primaryImage = req.files[0]; // Use only the first image for faster processing
+        const images = [{
+            type: 'image_url',
+            image_url: {
+                url: `data:${primaryImage.mimetype};base64,${primaryImage.buffer.toString('base64')}`
+            }
+        }];
+
+        // Prepare the prompt - optimized for speed
+        const prompt = `Generate a product listing for this image. NEW SELLER - use competitive pricing for fast sales.
+
+Format:
+🔹 **Title:** [SEO-optimized, max 60 chars]
+🔹 **Starting Bid:** [Low price, e.g., $X.XX]
+🔹 **Reserve Price:** [Reserve, e.g., $Y.YY] 
+🔹 **Buy Now Price:** [Buy now, e.g., $Z.ZZ]
+🔹 **Product Description:** [400+ words with H2 headings, bullet points, markdown]
+🔹 **Product Tags:** [15 tags, comma-separated]
+
+Analyze the image and respond in this exact format.`;
+
+        // Call OpenAI API
+        const completion = await openai.chat.completions.create({
+            model: "gpt-4o-mini", // Faster alternative to gpt-4o
+            messages: [
+                {
+                    role: "user",
+                    content: [
+                        { type: "text", text: prompt },
+                        ...images
+                    ]
+                }
+            ],
+            max_tokens: 1500, // Reduced for faster generation
+            temperature: 0.5, // Lower temperature for more consistent, faster output
+        });
+
+        const response = completion.choices[0].message.content;
+        
+        // Log the raw response for debugging
+        console.log('Raw OpenAI Response:', response);
+
+        // Parse the response
+        const sections = parseOpenAIResponse(response);
+        
+        // Log the parsed sections for debugging
+        console.log('Parsed Sections:', sections);
+
+        res.json({
+            success: true,
+            data: sections,
+            usage: completion.usage
+        });
+
+    } catch (error) {
+        console.error('Error generating listing:', error);
+        
+        if (error.code === 'insufficient_quota') {
+            res.status(429).json({ error: 'API quota exceeded. Please try again later.' });
+        } else if (error.code === 'invalid_api_key') {
+            res.status(401).json({ error: 'Invalid API key. Please check your configuration.' });
+        } else {
+            res.status(500).json({ error: 'Error generating listing. Please try again.' });
+        }
+    }
+});
+
+// Parse OpenAI response
+function parseOpenAIResponse(response) {
+    const sections = {};
+    
+    // More flexible regex patterns that handle different formatting
+    const patterns = {
+        title: /🔹\s*\*\*Title:\*\*\s*([^\n\r]+)/i,
+        startingBid: /🔹\s*\*\*Starting Bid:\*\*\s*([^\n\r]+)/i,
+        reservePrice: /🔹\s*\*\*Reserve Price:\*\*\s*([^\n\r]+)/i,
+        buyNowPrice: /🔹\s*\*\*Buy Now Price:\*\*\s*([^\n\r]+)/i,
+        productDescription: /🔹\s*\*\*Product Description:\*\*\s*([\s\S]*?)(?=🔹|$)/i,
+        productTags: /🔹\s*\*\*Product Tags[^:]*:\*\*\s*([\s\S]*?)(?=🔹|$)/i
+    };
+    
+    // Extract each section with fallback values
+    sections.title = extractSection(response, patterns.title, 'Product Title');
+    sections.startingBid = extractSection(response, patterns.startingBid, '$10.00');
+    sections.reservePrice = extractSection(response, patterns.reservePrice, '$15.00');
+    sections.buyNowPrice = extractSection(response, patterns.buyNowPrice, '$25.00');
+    sections.description = extractSection(response, patterns.productDescription, 'Product description will be generated here.');
+    sections.tags = extractSection(response, patterns.productTags, 'product, item, listing');
+    
+    return sections;
+}
+
+// Helper function to extract sections with better error handling
+function extractSection(text, pattern, fallback) {
+    try {
+        const match = text.match(pattern);
+        if (match && match[1]) {
+            let extracted = match[1].trim();
+            
+            // Handle tags section specifically
+            if (pattern.toString().includes('Product Tags')) {
+                // Extract tags from the list format
+                const tagMatches = extracted.match(/- ([^\n\r]+)/g);
+                if (tagMatches) {
+                    extracted = tagMatches.map(tag => tag.replace('- ', '')).join(', ');
+                }
+            } else {
+                // Remove markdown formatting for other sections
+                extracted = extracted.replace(/\*\*/g, '');
+                
+                // Remove leading hyphens and clean up pricing
+                extracted = extracted.replace(/^-\s*/, ''); // Remove leading "- "
+                extracted = extracted.replace(/\s*\([^)]*\)/g, ''); // Remove parentheses content (percentages)
+                extracted = extracted.replace(/\s*-\s*[^$]*$/g, ''); // Remove trailing descriptions after dash
+            }
+            
+            return extracted;
+        }
+    } catch (error) {
+        console.error('Error extracting section:', error);
+    }
+    return fallback;
+}
+
+// Health check endpoint
+app.get('/api/health', (req, res) => {
+    res.json({ 
+        status: 'healthy', 
+        timestamp: new Date().toISOString(),
+        environment: process.env.NODE_ENV || 'development'
+    });
+});
+
+// Error handling middleware
+app.use((error, req, res, next) => {
+    console.error('Error:', error);
+    
+    if (error instanceof multer.MulterError) {
+        if (error.code === 'LIMIT_FILE_SIZE') {
+            return res.status(400).json({ error: 'File too large. Maximum size is 20MB.' });
+        }
+        if (error.code === 'LIMIT_FILE_COUNT') {
+            return res.status(400).json({ error: 'Too many files. Maximum is 10 files.' });
+        }
+    }
+    
+    res.status(500).json({ error: 'Something went wrong!' });
+});
+
+// Start server
+app.listen(PORT, () => {
+    console.log(`🚀 Auviel Upload Tool server running on port ${PORT}`);
+    console.log(`📁 Environment: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`🔑 OpenAI API: ${process.env.OPENAI_API_KEY ? 'Configured' : 'Not configured'}`);
+    if (process.env.OPENAI_API_KEY) {
+        console.log(`🔑 API Key starts with: ${process.env.OPENAI_API_KEY.substring(0, 7)}...`);
+    }
+});

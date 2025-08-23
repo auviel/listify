@@ -1,0 +1,56 @@
+{
+  "name": "auviel-upload-tool",
+  "version": "1.0.2",
+  "description": "A lightweight web-based tool for generating SEO-optimized product listings using OpenAI's API and image recognition",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "build": "node build.js",
+    "build:prod": "APP_ENV=production node build.js",
+    "deploy": "npm run build:prod && npm start",
+    "vercel-build": "echo 'Build completed'"
+  },
+  "keywords": [
+    "openai",
+    "product-listing",
+    "seo",
+    "marketplace",
+    "ebay",
+    "etsy",
+    "shopify",
+    "image-analysis",
+    "ai",
+    "glass-morphism"
+  ],
+  "author": "Auviel Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/auviel/upload-tool.git"
+  },
+  "bugs": {
+    "url": "https://github.com/auviel/upload-tool/issues"
+  },
+  "homepage": "https://github.com/auviel/upload-tool#readme",
+  "dependencies": {
+    "express": "^4.18.2",
+    "multer": "^1.4.5-lts.1",
+    "openai": "^4.20.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express-rate-limit": "^7.1.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "browserslist": [
+    "Chrome >= 80",
+    "Firefox >= 75",
+    "Safari >= 13",
+    "Edge >= 80"
+  ]
+}

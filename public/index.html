@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auviel Upload Tool - GGA v1.0.2</title>
+    
+    <!-- Favicon and Browser Icons -->
+    <link rel="icon" type="image/x-icon" href="images/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="images/android-chrome-192x192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="images/android-chrome-512x512.png">
+    <link rel="manifest" href="images/site.webmanifest">
+    
+    <!-- Meta tags for better browser integration -->
+    <meta name="theme-color" content="#010101">
+    <meta name="msapplication-TileColor" content="#010101">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Auviel Upload Tool">
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <img src="images/logo.png" alt="Auviel Logo" class="logo-img">
+                    
+                </div>
+                <div class="header-controls">
+                    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+                        <i class="fas fa-sun light-icon"></i>
+                        <i class="fas fa-moon dark-icon"></i>
+                    </button>
+                    <div class="version">GGA v1.0.2</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Upload Section -->
+            <section class="upload-section">
+                <div class="glass-card">
+                    <h2><i class="fas fa-cloud-upload-alt"></i> Upload Product Images</h2>
+                    <p class="subtitle">Upload single or multiple product photos (JPG, PNG, HEIC, etc.) to generate SEO-optimized listings</p>
+                    
+                    <!-- Image Preview Section (shown when images are uploaded) -->
+                    <div class="image-preview-section" id="imagePreviewSection" style="display: none;">
+                        <h3 class="preview-title">
+                            <i class="fas fa-images"></i>
+                            Uploaded Images
+                        </h3>
+                        <div class="image-preview" id="imagePreview"></div>
+                    </div>
+
+                    <!-- Upload Area -->
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-content">
+                            <div class="upload-icon">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                            </div>
+                            <h3>Drag & Drop Images Here</h3>
+                            <p>or click to browse files</p>
+                            <input type="file" id="fileInput" multiple accept="image/*,.heic,.heif" hidden>
+                            <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                                <i class="fas fa-plus"></i>
+                                Choose Files
+                            </button>
+                        </div>
+                    </div>
+
+                    <button class="generate-btn" id="generateBtn" disabled>
+                        <i class="fas fa-magic"></i>
+                        Generate Listing
+                    </button>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <section class="results-section" id="resultsSection" style="display: none;">
+                <div class="glass-card">
+                    <h2><i class="fas fa-list-alt"></i> Generated Listing</h2>
+
+                    <!-- Error State -->
+                    <div class="error-state" id="errorState" style="display: none;">
+                        <div class="error-content">
+                            <div class="error-icon">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <h3>Image Analysis Failed</h3>
+                            <p id="errorMessage">Unable to analyze the uploaded images.</p>
+                            <div class="error-actions">
+                                <button class="retry-btn" onclick="retryUpload()">
+                                    <i class="fas fa-redo"></i> Try Different Images
+                                </button>
+                                <button class="help-btn" onclick="showImageTips()">
+                                    <i class="fas fa-lightbulb"></i> Image Tips
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Results Content -->
+                    <div class="results-content" id="resultsContent" style="display: none;">
+                        <!-- Title Section -->
+                        <div class="result-group">
+                            <h3><i class="fas fa-heading"></i> Title</h3>
+                            <div class="copy-container">
+                                <div class="content-box" id="titleContent"></div>
+                                <button class="copy-btn" onclick="copyToClipboard('titleContent', 'title')">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+
+
+
+                        <!-- Pricing Section -->
+                        <div class="pricing-section">
+                            <div class="result-group">
+                                <h3><i class="fas fa-dollar-sign"></i> Pricing</h3>
+                                </div>
+                            <div class="pricing-grid">
+                                <div class="price-card">
+                                    <h4>Starting Bid</h4>
+                                    <div class="price" id="startingBidContent"></div>
+                                    <button class="copy-btn small" onclick="copyToClipboard('startingBidContent', 'startingBid')">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                                <div class="price-card">
+                                    <h4>Reserve Price</h4>
+                                    <div class="price" id="reservePriceContent"></div>
+                                    <button class="copy-btn small" onclick="copyToClipboard('reservePriceContent', 'reservePrice')">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                                <div class="price-card">
+                                    <h4>Buy Now Price</h4>
+                                    <div class="price" id="buyNowPriceContent"></div>
+                                    <button class="copy-btn small" onclick="copyToClipboard('buyNowPriceContent', 'buyNowPrice')">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Product Description -->
+                        <div class="result-group">
+                            <h3><i class="fas fa-align-left"></i> Product Description</h3>
+                            <div class="copy-container">
+                                <div class="content-box description-box" id="descriptionContent"></div>
+                                <div class="description-controls">
+                                    <button class="expand-btn" id="expandBtn" onclick="toggleDescription()">
+                                        <i class="fas fa-chevron-down"></i> Show More
+                                    </button>
+                                    <button class="copy-btn" onclick="copyToClipboard('descriptionContent', 'description')">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Product Tags -->
+                        <div class="result-group">
+                            <h3><i class="fas fa-tags"></i> Product Tags</h3>
+                            <div class="copy-container">
+                                <div class="content-box tags-box" id="tagsContent"></div>
+                                <button class="copy-btn" onclick="copyToClipboard('tagsContent', 'tags')">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Create New Listing Button -->
+                        <div class="new-listing-section">
+                            <button class="new-listing-btn" id="newListingBtn" onclick="createNewListing()">
+                                <i class="fas fa-plus"></i> Create New Listing
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-content">
+                <p>&copy; 2025 Auviel Upload Tool (GGA)</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Loading Modal -->
+    <div class="loading-modal" id="loadingModal">
+        <div class="loading-overlay"></div>
+        <div class="loading-modal-content">
+            <div class="loading-spinner"></div>
+            <h3>Creating Your Listing</h3>
+            <p>Our AI is analyzing your product and generating optimized content...</p>
+            <div class="loading-progress">
+                <div class="progress-bar">
+                    <div class="progress-fill"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
