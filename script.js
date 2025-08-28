@@ -363,7 +363,9 @@ function populateResults(sections) {
     document.getElementById('buyNowPriceContent').textContent = sections.buyNowPrice;
     
     // Description
-    document.getElementById('descriptionContent').textContent = sections.description;
+    const descriptionElement = document.getElementById('descriptionContent');
+    descriptionElement.textContent = sections.description;
+    descriptionElement.setAttribute('data-full-text', sections.description);
     
     // Tags
     const tagsContainer = document.getElementById('tagsContent');
@@ -389,6 +391,9 @@ async function copyToClipboard(elementId, type) {
         // For tags, copy all tag text
         const tags = element.querySelectorAll('.tag');
         textToCopy = Array.from(tags).map(tag => tag.textContent).join(', ');
+    } else if (type === 'description') {
+        // For description, always copy the full text regardless of expansion state
+        textToCopy = element.getAttribute('data-full-text') || element.textContent;
     } else {
         textToCopy = element.textContent;
     }

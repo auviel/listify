@@ -17,7 +17,7 @@
     <!-- Meta tags for better browser integration -->
     <meta name="theme-color" content="#010101">
     <meta name="msapplication-TileColor" content="#010101">
-    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Auviel Upload Tool">
     <link rel="stylesheet" href="styles.css">
@@ -62,15 +62,15 @@
                     </div>
 
                     <!-- Upload Area -->
-                    <div class="upload-area" id="uploadArea">
+                    <div class="upload-area" id="uploadArea" onclick="handleUploadClick(event)">
                         <div class="upload-content">
                             <div class="upload-icon">
                                 <i class="fas fa-cloud-upload-alt"></i>
                             </div>
                             <h3>Drag & Drop Images Here</h3>
-                            <p>or click to browse files</p>
-                            <input type="file" id="fileInput" multiple accept="image/*,.heic,.heif" hidden>
-                            <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                            <p>or click to browse files • paste from clipboard (⌘+V)</p>
+                            <input type="file" id="fileInput" multiple accept="image/*,.heic,.heif" style="display: none;">
+                            <button class="upload-btn" onclick="handleUploadClick(event)">
                                 <i class="fas fa-plus"></i>
                                 Choose Files
                             </button>

@@ -19,18 +19,24 @@ document.addEventListener('DOMContentLoaded', function() {
 // Initialize event listeners
 function initializeEventListeners() {
     // File input change
-    fileInput.addEventListener('change', handleFileSelect);
+    if (fileInput) {
+        fileInput.addEventListener('change', handleFileSelect);
+    }
     
     // Drag and drop events
-    uploadArea.addEventListener('dragover', handleDragOver);
-    uploadArea.addEventListener('dragleave', handleDragLeave);
-    uploadArea.addEventListener('drop', handleDrop);
+    if (uploadArea) {
+        uploadArea.addEventListener('dragover', handleDragOver);
+        uploadArea.addEventListener('dragleave', handleDragLeave);
+        uploadArea.addEventListener('drop', handleDrop);
+    }
     
-    // Click to upload
-    uploadArea.addEventListener('click', () => fileInput.click());
+    // Paste functionality
+    document.addEventListener('paste', handlePaste);
     
     // Generate button
-    generateBtn.addEventListener('click', generateListing);
+    if (generateBtn) {
+        generateBtn.addEventListener('click', generateListing);
+    }
     
     // Theme toggle
     const themeToggle = document.getElementById('themeToggle');
@@ -39,28 +45,93 @@ function initializeEventListeners() {
     }
 }
 
+// Handle upload click
+function handleUploadClick(event) {
+    // Prevent event bubbling if clicking on the button
+    if (event.target.closest('.upload-btn')) {
+        event.stopPropagation();
+    }
+    
+    // Show visual feedback
+    if (uploadArea) {
+        uploadArea.classList.add('clicking');
+    }
+    
+    // Trigger file input
+    if (fileInput) {
+        fileInput.click();
+    } else {
+        console.error('File input element not found');
+        showToast('Upload functionality not available', 'error');
+    }
+    
+    // Remove visual feedback after a short delay
+    setTimeout(() => {
+        if (uploadArea) {
+            uploadArea.classList.remove('clicking');
+        }
+    }, 200);
+}
+
 // Handle file selection
 function handleFileSelect(event) {
     const files = Array.from(event.target.files);
-    processFiles(files);
+    if (files.length > 0) {
+        processFiles(files);
+    }
+}
+
+
+
+// Handle paste events
+function handlePaste(event) {
+    const items = Array.from(event.clipboardData.items);
+    const imageItems = items.filter(item => item.type.startsWith('image/'));
+    
+    if (imageItems.length > 0) {
+        event.preventDefault();
+        
+        // Show paste feedback
+        uploadArea.classList.add('paste-active');
+        
+        imageItems.forEach(item => {
+            const file = item.getAsFile();
+            if (file) {
+                processFiles([file]);
+            }
+        });
+        
+        showToast('Image pasted successfully!', 'success');
+        
+        // Remove paste feedback after a short delay
+        setTimeout(() => {
+            uploadArea.classList.remove('paste-active');
+        }, 1000);
+    }
 }
 
 // Handle drag over
 function handleDragOver(event) {
     event.preventDefault();
-    uploadArea.classList.add('dragover');
+    if (uploadArea) {
+        uploadArea.classList.add('dragover');
+    }
 }
 
 // Handle drag leave
 function handleDragLeave(event) {
     event.preventDefault();
-    uploadArea.classList.remove('dragover');
+    if (uploadArea) {
+        uploadArea.classList.remove('dragover');
+    }
 }
 
 // Handle drop
 function handleDrop(event) {
     event.preventDefault();
-    uploadArea.classList.remove('dragover');
+    if (uploadArea) {
+        uploadArea.classList.remove('dragover');
+    }
     
     const files = Array.from(event.dataTransfer.files);
     processFiles(files);
@@ -120,6 +191,8 @@ async function processFiles(files) {
 
 // Display image preview
 function displayImagePreview(imageData) {
+    if (!imagePreview) return;
+    
     const previewItem = document.createElement('div');
     previewItem.className = 'preview-item';
     previewItem.dataset.id = imageData.id;
@@ -161,7 +234,9 @@ function removeImage(imageId) {
 
 // Update generate button state
 function updateGenerateButton() {
-    generateBtn.disabled = uploadedImages.length === 0;
+    if (generateBtn) {
+        generateBtn.disabled = uploadedImages.length === 0;
+    }
 }
 
 // Generate listing
@@ -181,7 +256,9 @@ async function generateListing() {
         // Update loading message for better UX
         const loadingText = loadingModal.querySelector('p');
         if (loadingText) {
-            loadingText.textContent = 'Analyzing your product image...';
+            const imageCount = uploadedImages.length;
+            const imageText = imageCount === 1 ? 'image' : 'images';
+            loadingText.textContent = `Analyzing your ${imageCount} product ${imageText}...`;
         }
     } else {
         console.error('Loading modal not found!');
@@ -207,9 +284,6 @@ async function generateListing() {
         
         const result = await response.json();
         
-        // Debug: Log the entire result
-        console.log('API Response:', result);
-        
         if (result.success) {
             // Check if we got meaningful content (not just fallback values)
             const hasValidContent = result.data && 
@@ -219,11 +293,6 @@ async function generateListing() {
             if (hasValidContent) {
                 // Display results
                 displayResults(result.data);
-                
-                // Log usage info
-                if (result.usage) {
-                    console.log('API Usage:', result.usage);
-                }
             } else {
                 // Show error for invalid/unreadable images
                 throw new Error('Unable to analyze the uploaded images. Please try uploading clearer, higher quality photos.');
@@ -257,8 +326,12 @@ function displayResults(sections) {
     }
     
     // Show results section and content
-    resultsSection.style.display = 'block';
-    resultsContent.style.display = 'block';
+    if (resultsSection) {
+        resultsSection.style.display = 'block';
+    }
+    if (resultsContent) {
+        resultsContent.style.display = 'block';
+    }
     
     // Populate the UI
     populateResults(sections);
@@ -266,32 +339,26 @@ function displayResults(sections) {
 
 // Populate results in UI
 function populateResults(sections) {
-    console.log('Populating results with sections:', sections);
-    
     // Title
     const titleElement = document.getElementById('titleContent');
     if (titleElement) {
         titleElement.textContent = sections.title || 'Product Title';
-        console.log('Set title:', sections.title);
     }
     
     // Pricing
     const startingBidElement = document.getElementById('startingBidContent');
     if (startingBidElement) {
         startingBidElement.textContent = sections.startingBid || '$10.00';
-        console.log('Set starting bid:', sections.startingBid);
     }
     
     const reserveElement = document.getElementById('reservePriceContent');
     if (reserveElement) {
         reserveElement.textContent = sections.reservePrice || '$15.00';
-        console.log('Set reserve price:', sections.reservePrice);
     }
     
     const buyNowElement = document.getElementById('buyNowPriceContent');
     if (buyNowElement) {
         buyNowElement.textContent = sections.buyNowPrice || '$25.00';
-        console.log('Set buy now price:', sections.buyNowPrice);
     }
     
     // Description
@@ -302,8 +369,16 @@ function populateResults(sections) {
         // Clean up hyphens in bullet points
         description = description.replace(/^- /gm, '• '); // Replace "- " with "• " at start of lines
         
+        // Convert markdown headers to HTML for better display
+        description = description
+            .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+            .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+            .replace(/^#### (.*$)/gim, '<h4>$1</h4>')
+            .replace(/\n\n/g, '<br><br>')
+            .replace(/\n/g, '<br>');
+        
         descriptionElement.innerHTML = description;
-        console.log('Set description:', description);
+        descriptionElement.setAttribute('data-full-text', sections.description || 'Product description will be generated here.');
     }
     
     // Tags
@@ -317,7 +392,6 @@ function populateResults(sections) {
             tagElement.textContent = tag;
             tagsContainer.appendChild(tagElement);
         });
-        console.log('Set tags:', sections.tags);
     }
     
     // Hide upload section and show results
@@ -334,6 +408,10 @@ async function copyToClipboard(elementId, type) {
         // For tags, copy all tag text
         const tags = element.querySelectorAll('.tag');
         textToCopy = Array.from(tags).map(tag => tag.textContent).join(', ');
+    } else if (type === 'description') {
+        // For description, always copy the full text regardless of expansion state
+        // Get the original full text from a data attribute or the element's full content
+        textToCopy = element.getAttribute('data-full-text') || element.textContent;
     } else {
         textToCopy = element.textContent;
     }
@@ -445,13 +523,15 @@ function retryUpload() {
 function toggleDescription() {
     const descriptionBox = document.getElementById('descriptionContent');
     const expandBtn = document.getElementById('expandBtn');
-    const icon = expandBtn.querySelector('i');
     
     if (descriptionBox.classList.contains('expanded')) {
         // Collapse
         descriptionBox.classList.remove('expanded');
         expandBtn.classList.remove('expanded');
         expandBtn.innerHTML = '<i class="fas fa-chevron-down"></i> Show More';
+        
+        // Scroll back to top of description box
+        descriptionBox.scrollTop = 0;
     } else {
         // Expand
         descriptionBox.classList.add('expanded');
@@ -459,6 +539,8 @@ function toggleDescription() {
         expandBtn.innerHTML = '<i class="fas fa-chevron-up"></i> Show Less';
     }
 }
+
+// Scroll indicator functionality removed for simplicity
 
 // Show image tips
 function showImageTips() {

@@ -69,27 +69,48 @@ app.post('/api/generate', upload.array('images', 10), async (req, res) => {
             return res.status(400).json({ error: 'No images uploaded' });
         }
 
-        // Convert images to base64 - optimize for speed by using only the first image
-        const primaryImage = req.files[0]; // Use only the first image for faster processing
-        const images = [{
+        // Convert all images to base64 for AI analysis
+        const images = req.files.map(file => ({
             type: 'image_url',
             image_url: {
-                url: `data:${primaryImage.mimetype};base64,${primaryImage.buffer.toString('base64')}`
+                url: `data:${file.mimetype};base64,${file.buffer.toString('base64')}`
             }
-        }];
+        }));
 
-        // Prepare the prompt - optimized for speed
-        const prompt = `Generate a product listing for this image. NEW SELLER - use competitive pricing for fast sales.
+        console.log(`Processing ${images.length} images for AI analysis`);
 
-Format:
-🔹 **Title:** [SEO-optimized, max 60 chars]
-🔹 **Starting Bid:** [Low price, e.g., $X.XX]
-🔹 **Reserve Price:** [Reserve, e.g., $Y.YY] 
-🔹 **Buy Now Price:** [Buy now, e.g., $Z.ZZ]
-🔹 **Product Description:** [400+ words with H2 headings, bullet points, markdown]
-🔹 **Product Tags:** [15 tags, comma-separated]
+        // Prepare the prompt - simplified and direct
+        const imageCount = images.length;
+        const imageText = imageCount === 1 ? 'this image' : `these ${imageCount} images`;
+        
+        const prompt = `Generate a product listing for ${imageText}. Use this exact format:
 
-Analyze the image and respond in this exact format.`;
+🔹 **Title:** [SEO-optimized title, max 60 chars]
+🔹 **Starting Bid:** [Competitive starting price, e.g., $15.00]
+🔹 **Reserve Price:** [Fair reserve price, e.g., $25.00] 
+🔹 **Buy Now Price:** [Attractive buy-now price, e.g., $45.00]
+🔹 **Product Description:** [Write a detailed description with these sections using ## for headings]
+
+## Introduction
+[2-3 sentences introducing the product]
+
+## Product Details
+[Describe what the product is, its features, materials, dimensions]
+
+## Historical Significance
+[Explain the historical or cultural importance]
+
+## Perfect For
+[Who would want this item and why]
+
+## Care Instructions
+[How to maintain and preserve the item]
+
+🔹 **Product Tags:** [15-20 relevant tags, comma-separated]
+
+Write the description in clear paragraphs. Use ## for section headings. Make it informative and engaging.
+
+Pricing Strategy: Set competitive starting bids to attract bidders, reasonable reserve prices to ensure fair value, and attractive buy-now prices for immediate sales.`;
 
         // Call OpenAI API
         const completion = await openai.chat.completions.create({
@@ -103,17 +124,27 @@ Analyze the image and respond in this exact format.`;
                     ]
                 }
             ],
-            max_tokens: 1500, // Reduced for faster generation
-            temperature: 0.5, // Lower temperature for more consistent, faster output
+            max_tokens: 2500, // Increased for comprehensive content
+            temperature: 0.7, // Slightly higher for more creative, detailed content
         });
 
         const response = completion.choices[0].message.content;
         
         // Log the raw response for debugging
-        console.log('Raw OpenAI Response:', response);
+        console.log('Raw OpenAI Response Length:', response.length);
+        console.log('Raw OpenAI Response (first 500 chars):', response.substring(0, 500));
+        console.log('Raw OpenAI Response (last 500 chars):', response.substring(response.length - 500));
 
         // Parse the response
         const sections = parseOpenAIResponse(response);
+        
+        // Validate content length
+        const wordCount = sections.description ? sections.description.split(/\s+/).length : 0;
+        console.log(`Generated description word count: ${wordCount}`);
+        
+        if (wordCount < 500) {
+            console.warn(`Warning: Description is only ${wordCount} words. Consider regenerating for better SEO.`);
+        }
         
         // Log the parsed sections for debugging
         console.log('Parsed Sections:', sections);
@@ -121,7 +152,8 @@ Analyze the image and respond in this exact format.`;
         res.json({
             success: true,
             data: sections,
-            usage: completion.usage
+            usage: completion.usage,
+            wordCount: wordCount
         });
 
     } catch (error) {
@@ -147,7 +179,7 @@ function parseOpenAIResponse(response) {
         startingBid: /🔹\s*\*\*Starting Bid:\*\*\s*([^\n\r]+)/i,
         reservePrice: /🔹\s*\*\*Reserve Price:\*\*\s*([^\n\r]+)/i,
         buyNowPrice: /🔹\s*\*\*Buy Now Price:\*\*\s*([^\n\r]+)/i,
-        productDescription: /🔹\s*\*\*Product Description:\*\*\s*([\s\S]*?)(?=🔹|$)/i,
+        productDescription: /🔹\s*\*\*Product Description:\*\*\s*([\s\S]*?)(?=🔹\s*\*\*Product Tags|\s*🔹\s*\*\*Tags|$)/i,
         productTags: /🔹\s*\*\*Product Tags[^:]*:\*\*\s*([\s\S]*?)(?=🔹|$)/i
     };
     
@@ -177,13 +209,39 @@ function extractSection(text, pattern, fallback) {
                     extracted = tagMatches.map(tag => tag.replace('- ', '')).join(', ');
                 }
             } else {
-                // Remove markdown formatting for other sections
-                extracted = extracted.replace(/\*\*/g, '');
-                
-                // Remove leading hyphens and clean up pricing
-                extracted = extracted.replace(/^-\s*/, ''); // Remove leading "- "
-                extracted = extracted.replace(/\s*\([^)]*\)/g, ''); // Remove parentheses content (percentages)
-                extracted = extracted.replace(/\s*-\s*[^$]*$/g, ''); // Remove trailing descriptions after dash
+                // Handle description formatting
+                if (pattern.toString().includes('Product Description')) {
+                    // Convert comma-separated format to proper markdown if needed
+                    if (extracted.includes(', **') && !extracted.includes('##')) {
+                        console.log('Converting comma-separated description to markdown...');
+                        const sections = extracted.split(', **');
+                        let markdownDescription = '';
+                        
+                        sections.forEach((section, index) => {
+                            if (section.trim()) {
+                                if (index === 0) {
+                                    // First section might not have ** prefix
+                                    const cleanSection = section.replace(/^\*\*/, '').replace(/\*\*:/, '');
+                                    markdownDescription += `## ${cleanSection}\n\n`;
+                                } else {
+                                    // Remove ** and add proper heading
+                                    const cleanSection = section.replace(/\*\*:/, '').replace(/\*\*$/, '');
+                                    markdownDescription += `## ${cleanSection}\n\n`;
+                                }
+                            }
+                        });
+                        
+                        extracted = markdownDescription;
+                    }
+                } else {
+                    // Remove markdown formatting for other sections
+                    extracted = extracted.replace(/\*\*/g, '');
+                    
+                    // Remove leading hyphens and clean up pricing
+                    extracted = extracted.replace(/^-\s*/, ''); // Remove leading "- "
+                    extracted = extracted.replace(/\s*\([^)]*\)/g, ''); // Remove parentheses content (percentages)
+                    extracted = extracted.replace(/\s*-\s*[^$]*$/g, ''); // Remove trailing descriptions after dash
+                }
             }
             
             return extracted;
@@ -191,6 +249,47 @@ function extractSection(text, pattern, fallback) {
     } catch (error) {
         console.error('Error extracting section:', error);
     }
+    
+    // Fallback: try to extract description by finding the section manually
+    if (pattern.toString().includes('Product Description')) {
+        console.log('Attempting fallback extraction for description...');
+        const descriptionStart = text.indexOf('🔹 **Product Description:**');
+        const tagsStart = text.indexOf('🔹 **Product Tags:**');
+        
+        if (descriptionStart !== -1) {
+            const start = descriptionStart + '🔹 **Product Description:**'.length;
+            const end = tagsStart !== -1 ? tagsStart : text.length;
+            let fallbackDescription = text.substring(start, end).trim();
+            
+            // Convert comma-separated format to proper markdown
+            if (fallbackDescription.includes(', **') && !fallbackDescription.includes('##')) {
+                console.log('Converting comma-separated format to markdown...');
+                const sections = fallbackDescription.split(', **');
+                let markdownDescription = '';
+                
+                sections.forEach((section, index) => {
+                    if (section.trim()) {
+                        if (index === 0) {
+                            // First section might not have ** prefix
+                            markdownDescription += `## ${section.trim()}\n\n`;
+                        } else {
+                            // Remove ** and add proper heading
+                            const cleanSection = section.replace(/\*\*:/, '').replace(/\*\*$/, '');
+                            markdownDescription += `## ${cleanSection}\n\n`;
+                        }
+                    }
+                });
+                
+                fallbackDescription = markdownDescription;
+            }
+            
+            if (fallbackDescription.length > 50) {
+                console.log('Fallback description extracted and converted successfully');
+                return fallbackDescription;
+            }
+        }
+    }
+    
     return fallback;
 }
 

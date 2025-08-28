@@ -235,6 +235,8 @@ body {
     background: var(--glass-bg);
 }
 
+
+
 .upload-area::before {
     content: '';
     position: absolute;
@@ -262,6 +264,13 @@ body {
     background: var(--glass-hover);
     transform: scale(1.02);
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+}
+
+.upload-area.clicking {
+    border-color: var(--accent-color);
+    background: var(--glass-hover);
+    transform: scale(0.98);
+    transition: all 0.1s ease;
 }
 
 .upload-icon {
@@ -294,6 +303,29 @@ body {
     margin-bottom: 25px;
     font-size: 1.1rem;
     line-height: 1.5;
+}
+
+/* Paste indicator */
+.upload-area.paste-active {
+    border-color: var(--accent-color);
+    background: var(--glass-hover);
+    transform: scale(1.02);
+}
+
+.upload-area.paste-active::before {
+    content: '📋 Paste your image here';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--glass-bg);
+    padding: 12px 24px;
+    border-radius: 12px;
+    border: 2px solid var(--accent-color);
+    color: var(--text-primary);
+    font-weight: 600;
+    z-index: 10;
+    pointer-events: none;
 }
 
 .upload-btn {
@@ -708,33 +740,74 @@ body {
 
 .content-box.description-box {
     min-height: 120px;
-    max-height: 120px;
+    max-height: 250px;
     white-space: pre-wrap;
-    overflow: hidden;
+    overflow: auto !important;
+    overflow-y: auto !important;
     transition: max-height 0.3s ease-in-out;
     position: relative;
+    scrollbar-width: thin;
+    scrollbar-color: var(--glass-border) transparent;
+    display: block !important;
+    align-items: stretch !important;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    padding-bottom: 20px;
+}
+
+.content-box.description-box::-webkit-scrollbar {
+    width: 6px;
+}
+
+.content-box.description-box::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.content-box.description-box::-webkit-scrollbar-thumb {
+    background: var(--glass-border);
+    border-radius: 3px;
+}
+
+.content-box.description-box::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-color);
 }
 
 .content-box.description-box.expanded {
-    max-height: none;
+    max-height: 600px;
 }
 
-.content-box.description-box::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 40px;
-    background: linear-gradient(transparent, var(--glass-bg));
-    pointer-events: none;
-    opacity: 1;
-    transition: opacity 0.3s ease-in-out;
+/* Style headers within description box */
+.content-box.description-box h2 {
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin: 16px 0 8px 0;
+    color: var(--text-primary);
+    line-height: 1.4;
 }
 
-.content-box.description-box.expanded::after {
-    opacity: 0;
+.content-box.description-box h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 12px 0 6px 0;
+    color: var(--text-primary);
+    line-height: 1.4;
 }
+
+.content-box.description-box h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 10px 0 5px 0;
+    color: var(--text-primary);
+    line-height: 1.4;
+}
+
+.content-box.description-box br {
+    line-height: 1.6;
+}
+
+/* Removed gradient overlay that was blocking content */
+
+/* Removed scroll indicator to prevent content interference */
 
 .description-controls {
     display: flex;
@@ -1060,6 +1133,23 @@ body {
     
     .copy-btn {
         align-self: flex-end;
+    }
+    
+    .content-box.description-box {
+        max-height: 150px;
+    }
+    
+    .content-box.description-box.expanded {
+        max-height: 300px;
+    }
+    
+    .description-controls {
+        flex-direction: column;
+        gap: 8px;
+    }
+    
+    .expand-btn {
+        align-self: flex-start;
     }
 }
 
