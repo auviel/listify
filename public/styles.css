@@ -805,6 +805,41 @@ body {
     line-height: 1.6;
 }
 
+/* Historic Data Box */
+.content-box.historic-data-box {
+    background: rgba(255, 255, 255, 0.03);
+    border-left: 3px solid var(--accent-color);
+    padding-left: 16px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    min-height: 80px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    position: relative;
+}
+
+.content-box.historic-data-box::before {
+    content: '📊';
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    background: var(--bg-primary);
+    padding: 4px;
+    border-radius: 50%;
+    font-size: 14px;
+}
+
+.content-box.historic-data-box strong {
+    color: var(--accent-color);
+    font-weight: 600;
+}
+
+.content-box.historic-data-box em {
+    color: var(--text-secondary);
+    font-style: italic;
+}
+
 /* Removed gradient overlay that was blocking content */
 
 /* Removed scroll indicator to prevent content interference */

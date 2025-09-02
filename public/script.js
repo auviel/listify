@@ -361,6 +361,20 @@ function populateResults(sections) {
         buyNowElement.textContent = sections.buyNowPrice || '$25.00';
     }
     
+    // Historic Sales Data
+    const historicSalesDataElement = document.getElementById('historicSalesDataContent');
+    if (historicSalesDataElement) {
+        let historicData = sections.historicSalesData || 'Market research data will be included here.';
+        
+        // Format the historic data for better display
+        historicData = historicData
+            .replace(/\n\n/g, '<br><br>')
+            .replace(/\n/g, '<br>');
+        
+        historicSalesDataElement.innerHTML = historicData;
+        historicSalesDataElement.setAttribute('data-full-text', sections.historicSalesData || 'Market research data will be included here.');
+    }
+    
     // Description
     const descriptionElement = document.getElementById('descriptionContent');
     if (descriptionElement) {

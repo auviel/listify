@@ -1,4 +1,4 @@
-# Auviel Upload Tool - GGA v1.0.3
+# Auviel Upload Tool - GGA v1.0.4
 
 A secure, production-ready web application designed to help sellers on marketplaces like eBay, Etsy, or Shopify quickly generate SEO-optimized product listings using OpenAI's API and image recognition.
 
@@ -16,7 +16,8 @@ A secure, production-ready web application designed to help sellers on marketpla
 ### 🤖 OpenAI-Powered Product Analysis
 Uses AI to intelligently:
 - Identify product type, material, motif, and cultural relevance
-- Recommend a starting bid, reserve price, and Buy It Now value
+- Research historic sales data and comparable market prices
+- Recommend data-driven starting bid, reserve price, and Buy It Now value
 - Generate an SEO-optimized title, focus keyword, and meta description
 - Write a 600+ word listing with product features, symbolic value, and formatting
 - Create 15 long-tail & short-tail product tags
@@ -28,6 +29,13 @@ Listings follow best practices from Yoast, Etsy SEO, and Google keyword principl
 - Natural language readability
 - Emotional marketing language
 - HTML/Markdown support for export
+
+### 📊 Market Analysis & Historic Data
+Advanced pricing strategy based on real market research:
+- Historic sales data from major auction platforms
+- Comparable item analysis and pricing trends
+- Market-driven reserve and buy-now pricing
+- Seasonal and platform-specific pricing insights
 
 ### 🎨 Modern UI/UX
 - Clean, modern glass morphism design
@@ -120,16 +128,22 @@ Listings follow best practices from Yoast, Etsy SEO, and Google keyword principl
 - Optimized for search algorithms
 
 ### Pricing Strategy
-- **Starting Bid**: Attractive entry point
-- **Reserve Price**: Minimum acceptable value
-- **Buy Now Price**: Upper market value
+- **Starting Bid**: Data-driven competitive entry point
+- **Reserve Price**: 15-25% below market value to attract bidders
+- **Buy Now Price**: 20-30% above recent comparable sales for immediate profit
+
+### Historic Sales Data
+- **Market Research**: Recent comparable sales from eBay, Heritage Auctions, LiveAuctioneers
+- **Pricing Trends**: Seasonal and platform-specific insights
+- **Rarity Factors**: Condition, scarcity, and cultural significance analysis
 
 ### Product Description
 - 600+ words of detailed content
-- H2 headings for structure
+- H2 headings for structure including new Market Analysis section
 - Keyword density > 1%
 - Bullet points and formatting
 - Cultural/symbolic value included
+- Market insights and pricing rationale
 
 ### Product Tags
 - 15 maximum tags
@@ -312,7 +326,14 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ## 🔄 Version History
 
-### v1.0.2 (Current)
+### v1.0.4 (Current)
+- **Historic Sales Data Integration**: AI now researches and includes comparable sales data
+- **Enhanced Pricing Strategy**: Data-driven pricing based on market research
+- **Market Analysis Section**: New section in product descriptions with pricing insights
+- **Improved Accuracy**: Pricing now considers recent auction results and market trends
+- **Platform Research**: Includes data from eBay, Heritage Auctions, LiveAuctioneers
+
+### v1.0.2
 - Enhanced glass morphism design
 - Improved image processing
 - Better error handling

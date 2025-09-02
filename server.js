@@ -21,6 +21,26 @@ const openai = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
 });
 
+// Market research utilities (placeholder for future web scraping integration)
+const marketResearch = {
+    // This function can be extended to actually scrape auction sites
+    // For now, it provides guidance to the AI on what to research
+    getResearchGuidance: (productType) => {
+        const platforms = [
+            'eBay completed sales',
+            'Heritage Auctions recent results',
+            'LiveAuctioneers comparable items',
+            'WorthPoint price database',
+            'Antique Trader market reports'
+        ];
+        
+        return {
+            platforms: platforms,
+            guidance: `Research recent sales of similar ${productType} items on these platforms. Look for items with comparable age, condition, rarity, and provenance. Consider seasonal trends and current market conditions.`
+        };
+    }
+};
+
 // Multer configuration for file uploads
 const storage = multer.memoryStorage();
 const upload = multer({
@@ -86,9 +106,10 @@ app.post('/api/generate', upload.array('images', 10), async (req, res) => {
         const prompt = `Generate a product listing for ${imageText}. Use this exact format:
 
 🔹 **Title:** [SEO-optimized title, max 60 chars]
-🔹 **Starting Bid:** [Competitive starting price, e.g., $15.00]
-🔹 **Reserve Price:** [Fair reserve price, e.g., $25.00] 
-🔹 **Buy Now Price:** [Attractive buy-now price, e.g., $45.00]
+🔹 **Starting Bid:** [Competitive starting price based on market research, e.g., $15.00]
+🔹 **Reserve Price:** [Fair reserve price based on market data, e.g., $25.00] 
+🔹 **Buy Now Price:** [Attractive buy-now price based on market analysis, e.g., $45.00]
+🔹 **Historic Sales Data:** [Research and include recent comparable sales, auction results, or market prices for similar items. If available, mention specific sale prices, dates, and platforms (e.g., "Recent eBay sales: $28-45, Heritage Auctions: $35-60, LiveAuctioneers: $22-38")]
 🔹 **Product Description:** [Write a detailed description with these sections using ## for headings]
 
 ## Introduction
@@ -100,6 +121,9 @@ app.post('/api/generate', upload.array('images', 10), async (req, res) => {
 ## Historical Significance
 [Explain the historical or cultural importance]
 
+## Market Analysis
+[Include pricing insights based on comparable sales, rarity factors, and current market trends. Reference specific auction results when possible.]
+
 ## Perfect For
 [Who would want this item and why]
 
@@ -110,7 +134,23 @@ app.post('/api/generate', upload.array('images', 10), async (req, res) => {
 
 Write the description in clear paragraphs. Use ## for section headings. Make it informative and engaging.
 
-Pricing Strategy: Set competitive starting bids to attract bidders, reasonable reserve prices to ensure fair value, and attractive buy-now prices for immediate sales.`;
+Pricing Strategy: Research recent comparable sales on major auction platforms (eBay, Heritage Auctions, LiveAuctioneers, WorthPoint, etc.) and consider:
+- Recent sale prices for similar items (last 6-12 months)
+- Rarity and condition factors
+- Seasonal market trends
+- Platform-specific pricing differences
+- Reserve price should be 15-25% below market value to attract bidders
+- Buy-now price should be 20-30% above recent comparable sales for immediate profit
+- Starting bid should be 30-40% below market value to generate interest
+
+Market Research Instructions:
+1. Search for items with similar age, material, condition, and provenance
+2. Look at completed sales, not just asking prices
+3. Consider the impact of current market conditions and trends
+4. Factor in seasonal variations (holidays, auction seasons)
+5. Account for platform differences (eBay vs. specialized auction houses)
+
+Always base pricing on actual market data when available, not just estimates. If specific data isn't available, explain what factors you considered in your pricing strategy.`;
 
         // Call OpenAI API
         const completion = await openai.chat.completions.create({
@@ -179,6 +219,7 @@ function parseOpenAIResponse(response) {
         startingBid: /🔹\s*\*\*Starting Bid:\*\*\s*([^\n\r]+)/i,
         reservePrice: /🔹\s*\*\*Reserve Price:\*\*\s*([^\n\r]+)/i,
         buyNowPrice: /🔹\s*\*\*Buy Now Price:\*\*\s*([^\n\r]+)/i,
+        historicSalesData: /🔹\s*\*\*Historic Sales Data:\*\*\s*([\s\S]*?)(?=🔹\s*\*\*Product Description|\s*🔹\s*\*\*Description|$)/i,
         productDescription: /🔹\s*\*\*Product Description:\*\*\s*([\s\S]*?)(?=🔹\s*\*\*Product Tags|\s*🔹\s*\*\*Tags|$)/i,
         productTags: /🔹\s*\*\*Product Tags[^:]*:\*\*\s*([\s\S]*?)(?=🔹|$)/i
     };
@@ -188,6 +229,7 @@ function parseOpenAIResponse(response) {
     sections.startingBid = extractSection(response, patterns.startingBid, '$10.00');
     sections.reservePrice = extractSection(response, patterns.reservePrice, '$15.00');
     sections.buyNowPrice = extractSection(response, patterns.buyNowPrice, '$25.00');
+    sections.historicSalesData = extractSection(response, patterns.historicSalesData, 'Market research data will be included here.');
     sections.description = extractSection(response, patterns.productDescription, 'Product description will be generated here.');
     sections.tags = extractSection(response, patterns.productTags, 'product, item, listing');
     
