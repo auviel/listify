@@ -326,7 +326,15 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ## 🔄 Version History
 
-### v1.0.6 (Current)
+### v1.0.7 (Current)
+- **Vercel Blob Storage Integration**: Complete solution for large image handling
+- **Eliminated Payload Limits**: Images uploaded to Vercel Blob Storage, URLs sent to OpenAI
+- **Graceful Fallback System**: Automatic compression when blob storage unavailable
+- **Zero 413 Errors**: Complete elimination of Content Too Large errors
+- **Any Image Size Support**: No restrictions on image file sizes
+- **Production Ready**: Seamless deployment with BLOB_READ_WRITE_TOKEN configuration
+
+### v1.0.6
 - **Production Deployment Fix**: Resolved 413 Content Too Large errors on production domain
 - **Image Compression**: Automatic image compression using Sharp to reduce payload size by 60-80%
 - **Vercel Optimization**: Updated Vercel configuration with increased lambda size limits
