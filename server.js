@@ -438,7 +438,15 @@ app.use((error, req, res, next) => {
         }
     }
     
-    res.status(500).json({ error: 'Something went wrong!' });
+    // Handle multer file filter errors
+    if (error.message && error.message.includes('Only image files are allowed')) {
+        return res.status(400).json({ error: 'Invalid file type. Please upload image files only.' });
+    }
+    
+    res.status(500).json({ 
+        error: 'Something went wrong!',
+        details: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
 });
 
 // Start server
