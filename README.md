@@ -326,7 +326,15 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ## 🔄 Version History
 
-### v1.0.4 (Current)
+### v1.0.5 (Current)
+- **Image Format Compatibility**: Fixed OpenAI API compatibility issues with image formats
+- **Enhanced File Validation**: Comprehensive image format validation and conversion
+- **Automatic Format Conversion**: Converts unsupported formats to OpenAI-compatible formats
+- **Better Error Handling**: Clear error messages for unsupported image formats
+- **HEIC/HEIF Support**: Automatic conversion of iPhone images to JPEG format
+- **Improved Reliability**: Reduced image processing failures and API errors
+
+### v1.0.4
 - **Historic Sales Data Integration**: AI now researches and includes comparable sales data
 - **Enhanced Pricing Strategy**: Data-driven pricing based on market research
 - **Market Analysis Section**: New section in product descriptions with pricing insights
