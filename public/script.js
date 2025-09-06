@@ -291,10 +291,21 @@ async function generateListing(retryCount = 0) {
         
         clearTimeout(timeoutId);
         
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.error || 'Failed to generate listing');
-        }
+               if (!response.ok) {
+                   let errorData;
+                   try {
+                       errorData = await response.json();
+                   } catch (parseError) {
+                       // Handle non-JSON responses (like 413 Content Too Large)
+                       const textResponse = await response.text();
+                       if (response.status === 413) {
+                           throw new Error('Image too large. Please try with a smaller image or compress it before uploading.');
+                       } else {
+                           throw new Error(`Server error (${response.status}): ${textResponse || 'Unknown error'}`);
+                       }
+                   }
+                   throw new Error(errorData.error || 'Failed to generate listing');
+               }
         
         const result = await response.json();
         
@@ -534,15 +545,17 @@ async function convertHeicToJpeg(heicFile) {
 // Show error state
 function showErrorState(message) {
     // Hide loading and results, show error
-    document.getElementById('loadingState').style.display = 'none';
-    document.getElementById('resultsContent').style.display = 'none';
-    document.getElementById('errorState').style.display = 'flex';
+    const loadingState = document.getElementById('loadingState');
+    const resultsContent = document.getElementById('resultsContent');
+    const errorState = document.getElementById('errorState');
+    const errorMessage = document.getElementById('errorMessage');
+    const resultsSection = document.getElementById('resultsSection');
     
-    // Set error message
-    document.getElementById('errorMessage').textContent = message;
-    
-    // Show results section but with error content
-    document.getElementById('resultsSection').style.display = 'block';
+    if (loadingState) loadingState.style.display = 'none';
+    if (resultsContent) resultsContent.style.display = 'none';
+    if (errorState) errorState.style.display = 'flex';
+    if (errorMessage) errorMessage.textContent = message;
+    if (resultsSection) resultsSection.style.display = 'block';
 }
 
 // Retry upload - clear images and go back to upload

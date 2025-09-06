@@ -3,6 +3,7 @@ const multer = require('multer');
 const path = require('path');
 const OpenAI = require('openai');
 const cors = require('cors');
+const sharp = require('sharp');
 require('dotenv').config({ path: ['.env.local', '.env'] });
 
 const app = express();
@@ -51,6 +52,28 @@ const marketResearch = {
         };
     }
 };
+
+// Image compression utility
+async function compressImage(buffer, maxWidth = 1920, quality = 85) {
+    try {
+        const compressedBuffer = await sharp(buffer)
+            .resize(maxWidth, null, { 
+                withoutEnlargement: true,
+                fit: 'inside'
+            })
+            .jpeg({ 
+                quality: quality,
+                progressive: true
+            })
+            .toBuffer();
+        
+        console.log(`Image compressed: ${buffer.length} -> ${compressedBuffer.length} bytes (${Math.round((1 - compressedBuffer.length / buffer.length) * 100)}% reduction)`);
+        return compressedBuffer;
+    } catch (error) {
+        console.error('Image compression failed:', error);
+        return buffer; // Return original if compression fails
+    }
+}
 
 // Multer configuration for file uploads
 const storage = multer.memoryStorage();
@@ -126,32 +149,21 @@ app.post('/api/generate', upload.array('images', 10), async (req, res) => {
             return res.status(400).json({ error: 'Invalid file type or size. Please upload images under 20MB.' });
         }
 
-        // Convert all images to base64 for AI analysis with proper format validation
-        const images = req.files.map(file => {
+        // Compress and convert all images to base64 for AI analysis
+        const images = await Promise.all(req.files.map(async (file) => {
+            // Compress image to reduce payload size
+            const compressedBuffer = await compressImage(file.buffer);
+            
             // Ensure we have a valid image format for OpenAI API
-            let mimeType = file.mimetype;
-            
-            // Convert HEIC/HEIF to JPEG if needed
-            if (mimeType === 'image/heic' || mimeType === 'image/heif' || 
-                file.originalname.toLowerCase().endsWith('.heic') || 
-                file.originalname.toLowerCase().endsWith('.heif')) {
-                mimeType = 'image/jpeg';
-            }
-            
-            // Ensure we only send supported formats to OpenAI
-            const supportedFormats = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-            if (!supportedFormats.includes(mimeType)) {
-                // Convert unsupported formats to JPEG
-                mimeType = 'image/jpeg';
-            }
+            let mimeType = 'image/jpeg'; // Always use JPEG after compression
             
             return {
                 type: 'image_url',
                 image_url: {
-                    url: `data:${mimeType};base64,${file.buffer.toString('base64')}`
+                    url: `data:${mimeType};base64,${compressedBuffer.toString('base64')}`
                 }
             };
-        });
+        }));
 
         console.log(`[${requestId}] Processing ${images.length} images for AI analysis`);
         console.log(`[${requestId}] Image formats:`, req.files.map(f => ({ name: f.originalname, mimeType: f.mimetype, size: f.size })));
