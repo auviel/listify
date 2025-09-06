@@ -326,7 +326,15 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ## 🔄 Version History
 
-### v1.0.5 (Current)
+### v1.0.6 (Current)
+- **Production Deployment Fix**: Resolved 413 Content Too Large errors on production domain
+- **Image Compression**: Automatic image compression using Sharp to reduce payload size by 60-80%
+- **Vercel Optimization**: Updated Vercel configuration with increased lambda size limits
+- **Enhanced Error Handling**: Better handling of non-JSON responses and large image uploads
+- **Performance Improvements**: Faster image processing with optimized compression settings
+- **Production Reliability**: Consistent performance between localhost and production deployment
+
+### v1.0.5
 - **Image Format Compatibility**: Fixed OpenAI API compatibility issues with image formats
 - **Enhanced File Validation**: Comprehensive image format validation and conversion
 - **Automatic Format Conversion**: Converts unsupported formats to OpenAI-compatible formats
