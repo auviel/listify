@@ -3,7 +3,15 @@ const multer = require('multer');
 const path = require('path');
 const OpenAI = require('openai');
 const cors = require('cors');
-const sharp = require('sharp');
+
+// Try to load Sharp, but make it optional for deployment
+let sharp;
+try {
+    sharp = require('sharp');
+} catch (error) {
+    console.warn('Sharp not available, using fallback compression');
+    sharp = null;
+}
 require('dotenv').config({ path: ['.env.local', '.env'] });
 
 const app = express();
@@ -55,6 +63,12 @@ const marketResearch = {
 
 // Image compression utility
 async function compressImage(buffer, maxWidth = 1920, quality = 85) {
+    // If Sharp is not available, return original buffer
+    if (!sharp) {
+        console.log('Sharp not available, skipping compression');
+        return buffer;
+    }
+    
     try {
         const compressedBuffer = await sharp(buffer)
             .resize(maxWidth, null, { 

@@ -525,7 +525,7 @@ async function convertHeicToJpeg(heicFile) {
         const convertedBlob = await heic2any({
             blob: heicFile,
             toType: 'image/jpeg',
-            quality: 0.9
+            quality: 0.8 // Reduced quality for smaller file size
         });
         
         // Create a new File object from the converted blob
