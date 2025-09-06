@@ -1,5 +1,6 @@
 // Global variables
 let uploadedImages = [];
+let progressInterval = null;
 
 // DOM elements
 const uploadArea = document.getElementById('uploadArea');
@@ -239,12 +240,15 @@ function updateGenerateButton() {
     }
 }
 
-// Generate listing
-async function generateListing() {
+// Generate listing with retry mechanism
+async function generateListing(retryCount = 0) {
     if (uploadedImages.length === 0) {
         showToast('Please upload at least one image', 'error');
         return;
     }
+    
+    const maxRetries = 2;
+    const retryDelay = 2000; // 2 seconds
     
     // Show loading modal
     const loadingModal = document.getElementById('loadingModal');
@@ -258,8 +262,12 @@ async function generateListing() {
         if (loadingText) {
             const imageCount = uploadedImages.length;
             const imageText = imageCount === 1 ? 'image' : 'images';
-            loadingText.textContent = `Analyzing your ${imageCount} product ${imageText}...`;
+            const retryText = retryCount > 0 ? ` (retry ${retryCount}/${maxRetries})` : '';
+            loadingText.textContent = `Analyzing your ${imageCount} product ${imageText}...${retryText}`;
         }
+        
+        // Start progress indicator
+        startProgressIndicator();
     } else {
         console.error('Loading modal not found!');
     }
@@ -271,11 +279,17 @@ async function generateListing() {
             formData.append('images', imageData.file);
         });
         
-        // Call backend API
+        // Call backend API with timeout handling
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 180000); // 3 minutes timeout
+        
         const response = await fetch('/api/generate', {
             method: 'POST',
-            body: formData
+            body: formData,
+            signal: controller.signal
         });
+        
+        clearTimeout(timeoutId);
         
         if (!response.ok) {
             const errorData = await response.json();
@@ -304,6 +318,9 @@ async function generateListing() {
     } catch (error) {
         console.error('Error generating listing:', error);
         
+        // Stop progress indicator
+        stopProgressIndicator();
+        
         // Hide loading modal and restore body scroll
         const loadingModal = document.getElementById('loadingModal');
         if (loadingModal) {
@@ -311,13 +328,46 @@ async function generateListing() {
             document.body.style.overflow = 'auto';
         }
         
+        // Handle different types of errors
+        let errorMessage = 'Error generating listing. Please try again.';
+        let shouldRetry = false;
+        
+        if (error.name === 'AbortError') {
+            errorMessage = 'Request timeout. The analysis is taking too long. Please try with fewer or smaller images.';
+        } else if (error.message.includes('timeout')) {
+            errorMessage = 'Request timeout. Please try with smaller images or fewer images.';
+            shouldRetry = retryCount < maxRetries;
+        } else if (error.message.includes('quota')) {
+            errorMessage = 'API quota exceeded. Please try again later.';
+        } else if (error.message.includes('rate limit')) {
+            errorMessage = 'Too many requests. Please wait a moment before trying again.';
+            shouldRetry = retryCount < maxRetries;
+        } else if (error.message) {
+            errorMessage = error.message;
+            shouldRetry = retryCount < maxRetries;
+        }
+        
+        // Retry logic
+        if (shouldRetry) {
+            console.log(`Retrying request (attempt ${retryCount + 1}/${maxRetries + 1})...`);
+            showToast(`Retrying... (attempt ${retryCount + 1}/${maxRetries + 1})`, 'info');
+            
+            setTimeout(() => {
+                generateListing(retryCount + 1);
+            }, retryDelay);
+            return;
+        }
+        
         // Show error state
-        showErrorState(error.message || 'Error generating listing. Please try again.');
+        showErrorState(errorMessage);
     }
 }
 
 // Display results
 function displayResults(sections) {
+    // Stop progress indicator
+    stopProgressIndicator();
+    
     // Hide loading modal and restore body scroll
     const loadingModal = document.getElementById('loadingModal');
     if (loadingModal) {
@@ -622,6 +672,34 @@ function toggleTheme() {
     
     // Show theme change notification
     showToast(`Switched to ${newTheme} mode`, 'success');
+}
+
+// Progress indicator functions
+function startProgressIndicator() {
+    const progressBar = document.querySelector('.progress-fill');
+    if (!progressBar) return;
+    
+    let progress = 0;
+    progressInterval = setInterval(() => {
+        progress += Math.random() * 10; // Random progress increment
+        if (progress > 90) progress = 90; // Don't complete until actual completion
+        progressBar.style.width = `${progress}%`;
+    }, 500);
+}
+
+function stopProgressIndicator() {
+    if (progressInterval) {
+        clearInterval(progressInterval);
+        progressInterval = null;
+    }
+    
+    const progressBar = document.querySelector('.progress-fill');
+    if (progressBar) {
+        progressBar.style.width = '100%';
+        setTimeout(() => {
+            progressBar.style.width = '0%';
+        }, 1000);
+    }
 }
 
 // Add CSS for toast types

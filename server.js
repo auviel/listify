@@ -8,17 +8,28 @@ require('dotenv').config({ path: ['.env.local', '.env'] });
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Set server timeout
+app.use((req, res, next) => {
+    // Set timeout for all requests to 3 minutes
+    req.setTimeout(180000); // 3 minutes
+    res.setTimeout(180000); // 3 minutes
+    next();
+});
+
 // Middleware
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '50mb' })); // Increase JSON payload limit
+app.use(express.urlencoded({ limit: '50mb', extended: true })); // Increase URL-encoded payload limit
 app.use(express.static('public'));
 
 // Serve static files
 app.use(express.static('public'));
 
-// OpenAI configuration
+// OpenAI configuration with timeout
 const openai = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
+    timeout: 120000, // 2 minutes timeout
+    maxRetries: 3, // Retry failed requests up to 3 times
 });
 
 // Market research utilities (placeholder for future web scraping integration)
@@ -84,9 +95,29 @@ app.get('/', (req, res) => {
 
 // API endpoint for generating listings
 app.post('/api/generate', upload.array('images', 10), async (req, res) => {
+    const startTime = Date.now();
+    let requestId = Math.random().toString(36).substr(2, 9);
+    
     try {
+        console.log(`[${requestId}] Starting image processing request`);
+        
         if (!req.files || req.files.length === 0) {
+            console.log(`[${requestId}] No images uploaded`);
             return res.status(400).json({ error: 'No images uploaded' });
+        }
+
+        // Validate file sizes and types
+        const maxFileSize = 20 * 1024 * 1024; // 20MB
+        const invalidFiles = req.files.filter(file => 
+            file.size > maxFileSize || 
+            (!file.mimetype.startsWith('image/') && 
+             !file.originalname.toLowerCase().endsWith('.heic') && 
+             !file.originalname.toLowerCase().endsWith('.heif'))
+        );
+        
+        if (invalidFiles.length > 0) {
+            console.log(`[${requestId}] Invalid files detected:`, invalidFiles.map(f => ({ name: f.originalname, size: f.size, type: f.mimetype })));
+            return res.status(400).json({ error: 'Invalid file type or size. Please upload images under 20MB.' });
         }
 
         // Convert all images to base64 for AI analysis
@@ -97,7 +128,8 @@ app.post('/api/generate', upload.array('images', 10), async (req, res) => {
             }
         }));
 
-        console.log(`Processing ${images.length} images for AI analysis`);
+        console.log(`[${requestId}] Processing ${images.length} images for AI analysis`);
+        console.log(`[${requestId}] Total payload size: ${JSON.stringify(images).length} characters`);
 
         // Prepare the prompt - simplified and direct
         const imageCount = images.length;
@@ -152,21 +184,32 @@ Market Research Instructions:
 
 Always base pricing on actual market data when available, not just estimates. If specific data isn't available, explain what factors you considered in your pricing strategy.`;
 
-        // Call OpenAI API
-        const completion = await openai.chat.completions.create({
-            model: "gpt-4o-mini", // Faster alternative to gpt-4o
-            messages: [
-                {
-                    role: "user",
-                    content: [
-                        { type: "text", text: prompt },
-                        ...images
-                    ]
-                }
-            ],
-            max_tokens: 2500, // Increased for comprehensive content
-            temperature: 0.7, // Slightly higher for more creative, detailed content
-        });
+        // Call OpenAI API with timeout handling
+        console.log(`[${requestId}] Calling OpenAI API...`);
+        const openaiStartTime = Date.now();
+        
+        const completion = await Promise.race([
+            openai.chat.completions.create({
+                model: "gpt-4o-mini", // Faster alternative to gpt-4o
+                messages: [
+                    {
+                        role: "user",
+                        content: [
+                            { type: "text", text: prompt },
+                            ...images
+                        ]
+                    }
+                ],
+                max_tokens: 2500, // Increased for comprehensive content
+                temperature: 0.7, // Slightly higher for more creative, detailed content
+            }),
+            new Promise((_, reject) => 
+                setTimeout(() => reject(new Error('OpenAI API timeout after 2 minutes')), 120000)
+            )
+        ]);
+        
+        const openaiDuration = Date.now() - openaiStartTime;
+        console.log(`[${requestId}] OpenAI API call completed in ${openaiDuration}ms`);
 
         const response = completion.choices[0].message.content;
         
@@ -189,22 +232,60 @@ Always base pricing on actual market data when available, not just estimates. If
         // Log the parsed sections for debugging
         console.log('Parsed Sections:', sections);
 
+        const totalDuration = Date.now() - startTime;
+        console.log(`[${requestId}] Request completed successfully in ${totalDuration}ms`);
+
         res.json({
             success: true,
             data: sections,
             usage: completion.usage,
-            wordCount: wordCount
+            wordCount: wordCount,
+            requestId: requestId,
+            processingTime: totalDuration
         });
 
     } catch (error) {
-        console.error('Error generating listing:', error);
+        const totalDuration = Date.now() - startTime;
+        console.error(`[${requestId}] Error generating listing after ${totalDuration}ms:`, error);
         
-        if (error.code === 'insufficient_quota') {
-            res.status(429).json({ error: 'API quota exceeded. Please try again later.' });
+        // Handle different types of errors
+        if (error.message === 'OpenAI API timeout after 2 minutes') {
+            res.status(408).json({ 
+                error: 'Request timeout. The AI analysis is taking too long. Please try with fewer or smaller images.',
+                requestId: requestId,
+                processingTime: totalDuration
+            });
+        } else if (error.code === 'insufficient_quota') {
+            res.status(429).json({ 
+                error: 'API quota exceeded. Please try again later.',
+                requestId: requestId,
+                processingTime: totalDuration
+            });
         } else if (error.code === 'invalid_api_key') {
-            res.status(401).json({ error: 'Invalid API key. Please check your configuration.' });
+            res.status(401).json({ 
+                error: 'Invalid API key. Please check your configuration.',
+                requestId: requestId,
+                processingTime: totalDuration
+            });
+        } else if (error.code === 'rate_limit_exceeded') {
+            res.status(429).json({ 
+                error: 'Rate limit exceeded. Please wait a moment before trying again.',
+                requestId: requestId,
+                processingTime: totalDuration
+            });
+        } else if (error.message && error.message.includes('timeout')) {
+            res.status(408).json({ 
+                error: 'Request timeout. Please try again with smaller images or fewer images.',
+                requestId: requestId,
+                processingTime: totalDuration
+            });
         } else {
-            res.status(500).json({ error: 'Error generating listing. Please try again.' });
+            res.status(500).json({ 
+                error: 'Error generating listing. Please try again.',
+                details: process.env.NODE_ENV === 'development' ? error.message : undefined,
+                requestId: requestId,
+                processingTime: totalDuration
+            });
         }
     }
 });
