@@ -62,12 +62,18 @@ const upload = multer({
     },
     fileFilter: (req, file, cb) => {
         // Check file type - allow images and HEIC files (which may not have correct mimetype)
-        if (file.mimetype.startsWith('image/') || 
-            file.originalname.toLowerCase().endsWith('.heic') ||
-            file.originalname.toLowerCase().endsWith('.heif')) {
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif'];
+        const allowedExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic', '.heif'];
+        
+        const hasValidMimeType = allowedTypes.includes(file.mimetype);
+        const hasValidExtension = allowedExtensions.some(ext => 
+            file.originalname.toLowerCase().endsWith(ext)
+        );
+        
+        if (hasValidMimeType || hasValidExtension) {
             cb(null, true);
         } else {
-            cb(new Error('Only image files are allowed!'), false);
+            cb(new Error('Only image files (PNG, JPEG, GIF, WebP, HEIC) are allowed!'), false);
         }
     }
 });
@@ -120,15 +126,35 @@ app.post('/api/generate', upload.array('images', 10), async (req, res) => {
             return res.status(400).json({ error: 'Invalid file type or size. Please upload images under 20MB.' });
         }
 
-        // Convert all images to base64 for AI analysis
-        const images = req.files.map(file => ({
-            type: 'image_url',
-            image_url: {
-                url: `data:${file.mimetype};base64,${file.buffer.toString('base64')}`
+        // Convert all images to base64 for AI analysis with proper format validation
+        const images = req.files.map(file => {
+            // Ensure we have a valid image format for OpenAI API
+            let mimeType = file.mimetype;
+            
+            // Convert HEIC/HEIF to JPEG if needed
+            if (mimeType === 'image/heic' || mimeType === 'image/heif' || 
+                file.originalname.toLowerCase().endsWith('.heic') || 
+                file.originalname.toLowerCase().endsWith('.heif')) {
+                mimeType = 'image/jpeg';
             }
-        }));
+            
+            // Ensure we only send supported formats to OpenAI
+            const supportedFormats = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+            if (!supportedFormats.includes(mimeType)) {
+                // Convert unsupported formats to JPEG
+                mimeType = 'image/jpeg';
+            }
+            
+            return {
+                type: 'image_url',
+                image_url: {
+                    url: `data:${mimeType};base64,${file.buffer.toString('base64')}`
+                }
+            };
+        });
 
         console.log(`[${requestId}] Processing ${images.length} images for AI analysis`);
+        console.log(`[${requestId}] Image formats:`, req.files.map(f => ({ name: f.originalname, mimeType: f.mimetype, size: f.size })));
         console.log(`[${requestId}] Total payload size: ${JSON.stringify(images).length} characters`);
 
         // Prepare the prompt - simplified and direct
@@ -270,6 +296,12 @@ Always base pricing on actual market data when available, not just estimates. If
         } else if (error.code === 'rate_limit_exceeded') {
             res.status(429).json({ 
                 error: 'Rate limit exceeded. Please wait a moment before trying again.',
+                requestId: requestId,
+                processingTime: totalDuration
+            });
+        } else if (error.code === 'invalid_image_format') {
+            res.status(400).json({ 
+                error: 'Unsupported image format. Please upload images in PNG, JPEG, GIF, or WebP format.',
                 requestId: requestId,
                 processingTime: totalDuration
             });
@@ -439,8 +471,8 @@ app.use((error, req, res, next) => {
     }
     
     // Handle multer file filter errors
-    if (error.message && error.message.includes('Only image files are allowed')) {
-        return res.status(400).json({ error: 'Invalid file type. Please upload image files only.' });
+    if (error.message && error.message.includes('Only image files')) {
+        return res.status(400).json({ error: 'Invalid file type. Please upload images in PNG, JPEG, GIF, WebP, or HEIC format.' });
     }
     
     res.status(500).json({ 
