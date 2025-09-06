@@ -3,6 +3,7 @@ const multer = require('multer');
 const path = require('path');
 const OpenAI = require('openai');
 const cors = require('cors');
+const { put } = require('@vercel/blob');
 
 // Try to load Sharp, but make it optional for deployment
 let sharp;
@@ -16,6 +17,15 @@ require('dotenv').config({ path: ['.env.local', '.env'] });
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Vercel Blob Storage configuration
+const BLOB_READ_WRITE_TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
+
+if (BLOB_READ_WRITE_TOKEN) {
+    console.log('✅ Vercel Blob Storage: Configured');
+} else {
+    console.warn('⚠️ Vercel Blob Storage: No token provided');
+}
 
 // Set server timeout
 app.use((req, res, next) => {
@@ -60,6 +70,27 @@ const marketResearch = {
         };
     }
 };
+
+// Upload image to Vercel Blob Storage
+async function uploadToBlobStorage(buffer, filename, contentType) {
+    if (!BLOB_READ_WRITE_TOKEN) {
+        throw new Error('Blob storage not configured');
+    }
+    
+    try {
+        const blob = await put(filename, buffer, {
+            access: 'public',
+            token: BLOB_READ_WRITE_TOKEN,
+            contentType: contentType
+        });
+        
+        console.log(`Image uploaded to blob storage: ${blob.url}`);
+        return blob.url;
+    } catch (error) {
+        console.error('Blob storage upload failed:', error);
+        throw new Error('Failed to upload image to storage');
+    }
+}
 
 // Image compression utility
 async function compressImage(buffer, maxWidth = 1920, quality = 85) {
@@ -163,20 +194,34 @@ app.post('/api/generate', upload.array('images', 10), async (req, res) => {
             return res.status(400).json({ error: 'Invalid file type or size. Please upload images under 20MB.' });
         }
 
-        // Compress and convert all images to base64 for AI analysis
-        const images = await Promise.all(req.files.map(async (file) => {
-            // Compress image to reduce payload size
-            const compressedBuffer = await compressImage(file.buffer);
-            
-            // Ensure we have a valid image format for OpenAI API
-            let mimeType = 'image/jpeg'; // Always use JPEG after compression
-            
-            return {
-                type: 'image_url',
-                image_url: {
-                    url: `data:${mimeType};base64,${compressedBuffer.toString('base64')}`
-                }
-            };
+        // Upload images to Vercel Blob Storage and get URLs for AI analysis
+        const images = await Promise.all(req.files.map(async (file, index) => {
+            try {
+                // Generate unique filename
+                const timestamp = Date.now();
+                const fileExtension = file.originalname.split('.').pop() || 'jpg';
+                const filename = `auviel-${timestamp}-${index}.${fileExtension}`;
+                
+                // Upload to blob storage
+                const imageUrl = await uploadToBlobStorage(file.buffer, filename, file.mimetype);
+                
+                return {
+                    type: 'image_url',
+                    image_url: {
+                        url: imageUrl
+                    }
+                };
+            } catch (error) {
+                console.error(`Failed to upload image ${index}:`, error);
+                // Fallback to base64 if blob storage fails
+                const compressedBuffer = await compressImage(file.buffer);
+                return {
+                    type: 'image_url',
+                    image_url: {
+                        url: `data:image/jpeg;base64,${compressedBuffer.toString('base64')}`
+                    }
+                };
+            }
         }));
 
         console.log(`[${requestId}] Processing ${images.length} images for AI analysis`);
