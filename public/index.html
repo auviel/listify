@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Auviel Upload Tool - GGA v1.0.7</title>
+    <title>Auviel Upload Tool - GGA v1.0.8</title>
     
     <!-- Favicon and Browser Icons -->
     <link rel="icon" type="image/x-icon" href="images/favicon.ico">
@@ -39,7 +39,7 @@
                         <i class="fas fa-sun light-icon"></i>
                         <i class="fas fa-moon dark-icon"></i>
                     </button>
-                    <div class="version">GGA v1.0.7</div>
+                    <div class="version">GGA v1.0.8</div>
                 </div>
             </div>
         </header>
@@ -155,8 +155,11 @@
 
                         <!-- Historic Sales Data Section -->
                         <div class="result-group">
-                            <h3><i class="fas fa-chart-line"></i> Historic Sales Data</h3>
-                            <div class="copy-container">
+                            <h3 class="collapsible-header" onclick="toggleHistoricData()">
+                                <i class="fas fa-chart-line"></i> Historic Sales Data
+                                <i class="fas fa-chevron-down toggle-icon" id="historicDataToggle"></i>
+                            </h3>
+                            <div class="copy-container collapsible-content" id="historicDataContent" style="display: none;">
                                 <div class="content-box historic-data-box" id="historicSalesDataContent"></div>
                                 <!-- <button class="copy-btn" onclick="copyToClipboard('historicSalesDataContent', 'historicSalesData')">
                                     <i class="fas fa-copy"></i>

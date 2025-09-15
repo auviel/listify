@@ -1206,3 +1206,40 @@ body {
         font-size: 1rem;
     }
 }
+
+/* Collapsible Historic Sales Data */
+.collapsible-header {
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.3s ease;
+}
+
+.collapsible-header:hover {
+    opacity: 0.8;
+}
+
+.toggle-icon {
+    transition: transform 0.3s ease;
+    font-size: 0.9rem;
+    opacity: 0.7;
+}
+
+.collapsible-content {
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.collapsible-content[style*="display: none"] {
+    max-height: 0;
+    opacity: 0;
+    margin-top: 0;
+}
+
+.collapsible-content[style*="display: block"] {
+    max-height: 1000px;
+    opacity: 1;
+    margin-top: 16px;
+}

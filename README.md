@@ -326,7 +326,16 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ## 🔄 Version History
 
-### v1.0.7 (Current)
+### v1.0.8 (Current)
+- **Smart Pricing Restructuring**: Intelligent auction pricing with dynamic gaps
+- **Ebay Compliance**: Guaranteed 30% minimum gap between starting bid and buy now
+- **Data-Driven Pricing**: Uses comprehensive historic sales data for accurate pricing
+- **Collapsible UI**: Historic sales data section is now collapsible for cleaner interface
+- **Value-Based Gaps**: Higher value items get tighter, more achievable pricing gaps
+- **Hybrid Data Quality**: Smart assessment of historic sales data quality
+- **Always-Apply Logic**: Every item gets optimized pricing structure automatically
+
+### v1.0.7
 - **Vercel Blob Storage Integration**: Complete solution for large image handling
 - **Eliminated Payload Limits**: Images uploaded to Vercel Blob Storage, URLs sent to OpenAI
 - **Graceful Fallback System**: Automatic compression when blob storage unavailable

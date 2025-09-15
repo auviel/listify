@@ -732,3 +732,19 @@ style.textContent = `
     }
 `;
 document.head.appendChild(style);
+
+// Toggle function for historic sales data
+function toggleHistoricData() {
+    const content = document.getElementById('historicDataContent');
+    const toggleIcon = document.getElementById('historicDataToggle');
+    
+    if (content.style.display === 'none') {
+        content.style.display = 'block';
+        toggleIcon.classList.remove('fa-chevron-down');
+        toggleIcon.classList.add('fa-chevron-up');
+    } else {
+        content.style.display = 'none';
+        toggleIcon.classList.remove('fa-chevron-up');
+        toggleIcon.classList.add('fa-chevron-down');
+    }
+}

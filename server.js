@@ -238,7 +238,7 @@ app.post('/api/generate', upload.array('images', 10), async (req, res) => {
 🔹 **Starting Bid:** [Competitive starting price based on market research, e.g., $15.00]
 🔹 **Reserve Price:** [Fair reserve price based on market data, e.g., $25.00] 
 🔹 **Buy Now Price:** [Attractive buy-now price based on market analysis, e.g., $45.00]
-🔹 **Historic Sales Data:** [Research and include recent comparable sales, auction results, or market prices for similar items. If available, mention specific sale prices, dates, and platforms (e.g., "Recent eBay sales: $28-45, Heritage Auctions: $35-60, LiveAuctioneers: $22-38")]
+🔹 **Historic Sales Data:** [Comprehensive market research including: eBay completed listings (last 6 months), Heritage Auctions, LiveAuctioneers, Sotheby's, international auction houses, similar condition/age/rarity items, seasonal trends, market fluctuations. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: "eBay (Dec 2024): $28-45, Heritage Auctions (Nov 2024): $35-60, LiveAuctioneers (Oct 2024): $22-38, Sotheby's (Sep 2024): $40-55"]
 🔹 **Product Description:** [Write a detailed description with these sections using ## for headings]
 
 ## Introduction
@@ -393,6 +393,108 @@ Always base pricing on actual market data when available, not just estimates. If
     }
 });
 
+// Hybrid data quality assessment function
+function assessDataQuality(historicSalesData) {
+    if (!historicSalesData || historicSalesData === 'Market research data will be included here.') {
+        return 'low';
+    }
+    
+    // Quantity check - count number of sales mentioned
+    const salesCount = (historicSalesData.match(/\$/g) || []).length;
+    
+    // Content quality check
+    const hasMultipleSources = /eBay|Heritage|Sotheby|LiveAuction|WorthPoint|Christie/i.test(historicSalesData);
+    const hasRecentData = /\d{4}|\d{1,2}\/\d{1,2}|Dec|Nov|Oct|Sep|Aug|Jul|Jun|May|Apr|Mar|Feb|Jan/i.test(historicSalesData);
+    const hasPriceRange = /-\$|\$.*-\$|\$\d+-\$\d+|\$\d+ to \$\d+/i.test(historicSalesData);
+    const hasPlatforms = /eBay|Heritage|Sotheby|LiveAuction|WorthPoint|Christie|auction/i.test(historicSalesData);
+    
+    // Scoring system
+    let score = 0;
+    if (salesCount >= 3) score += 2;
+    if (salesCount >= 5) score += 1;
+    if (hasMultipleSources) score += 1;
+    if (hasRecentData) score += 1;
+    if (hasPriceRange) score += 1;
+    if (hasPlatforms) score += 1;
+    
+    if (score >= 5) return 'high';
+    if (score >= 3) return 'medium';
+    return 'low';
+}
+
+// Dynamic percentage calculation based on value and data quality
+function calculateDynamicPercentages(marketValue, dataQuality) {
+    let startingBidPercent, reservePercent;
+    
+    if (marketValue < 50) {
+        // Low value items - wider gaps
+        startingBidPercent = 0.10; // 10% below market
+        reservePercent = 0.15;     // 15% above starting
+    } else if (marketValue < 200) {
+        // Mid value items - moderate gaps
+        startingBidPercent = 0.08; // 8% below market
+        reservePercent = 0.12;     // 12% above starting
+    } else if (marketValue < 1000) {
+        // High value items - closer gaps
+        startingBidPercent = 0.06; // 6% below market
+        reservePercent = 0.10;     // 10% above starting
+    } else {
+        // Premium items - tight gaps for achievable bidding
+        startingBidPercent = 0.05; // 5% below market
+        reservePercent = 0.08;     // 8% above starting
+    }
+    
+    // Adjust based on data quality - tighter gaps with better data
+    if (dataQuality === 'high') {
+        startingBidPercent *= 0.9; // 10% tighter gaps
+        reservePercent *= 0.9;
+    } else if (dataQuality === 'medium') {
+        startingBidPercent *= 0.95; // 5% tighter gaps
+        reservePercent *= 0.95;
+    }
+    
+    return { startingBidPercent, reservePercent };
+}
+
+// Main pricing restructuring function
+function restructurePricing(aiResponse) {
+    const { startingBid, reservePrice, buyNowPrice, historicSalesData } = aiResponse;
+    
+    // Parse market value from buy now price (use as anchor)
+    const marketValue = parseFloat(buyNowPrice.replace(/[$,]/g, ''));
+    
+    // Assess data quality
+    const dataQuality = assessDataQuality(historicSalesData);
+    
+    // Calculate dynamic percentages
+    const { startingBidPercent, reservePercent } = calculateDynamicPercentages(marketValue, dataQuality);
+    
+    // Calculate new pricing structure
+    const newStartingBid = marketValue * (1 - startingBidPercent);
+    const newReservePrice = newStartingBid * (1 + reservePercent);
+    const newBuyNowPrice = newStartingBid * 1.30; // Ebay compliance - 30% above starting bid
+    
+    // Ensure minimum values and Ebay compliance
+    const minStartingBid = Math.max(newStartingBid, 1.00); // Minimum $1
+    const minReservePrice = Math.max(newReservePrice, minStartingBid * 1.05); // 5% above starting
+    const minBuyNowPrice = Math.max(newBuyNowPrice, minStartingBid * 1.30); // 30% above starting
+    
+    // Ensure Ebay compliance (30% minimum gap)
+    const finalBuyNowPrice = Math.max(minBuyNowPrice, minStartingBid * 1.30);
+    
+    // Double-check Ebay compliance
+    const ebayCompliantBuyNow = Math.max(finalBuyNowPrice, minStartingBid * 1.30);
+    
+    return {
+        startingBid: `$${minStartingBid.toFixed(2)}`,
+        reservePrice: `$${minReservePrice.toFixed(2)}`,
+        buyNowPrice: `$${ebayCompliantBuyNow.toFixed(2)}`,
+        pricingStrategy: 'restructured',
+        dataQuality: dataQuality,
+        originalPricing: { startingBid, reservePrice, buyNowPrice }
+    };
+}
+
 // Parse OpenAI response
 function parseOpenAIResponse(response) {
     const sections = {};
@@ -416,6 +518,16 @@ function parseOpenAIResponse(response) {
     sections.historicSalesData = extractSection(response, patterns.historicSalesData, 'Market research data will be included here.');
     sections.description = extractSection(response, patterns.productDescription, 'Product description will be generated here.');
     sections.tags = extractSection(response, patterns.productTags, 'product, item, listing');
+    
+    // Always apply pricing restructuring
+    const restructuredPricing = restructurePricing(sections);
+    
+    // Update sections with restructured pricing
+    sections.startingBid = restructuredPricing.startingBid;
+    sections.reservePrice = restructuredPricing.reservePrice;
+    sections.buyNowPrice = restructuredPricing.buyNowPrice;
+    sections.pricingStrategy = restructuredPricing.pricingStrategy;
+    sections.dataQuality = restructuredPricing.dataQuality;
     
     return sections;
 }
