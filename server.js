@@ -228,11 +228,140 @@ app.post('/api/generate', upload.array('images', 10), async (req, res) => {
         console.log(`[${requestId}] Image formats:`, req.files.map(f => ({ name: f.originalname, mimeType: f.mimetype, size: f.size })));
         console.log(`[${requestId}] Total payload size: ${JSON.stringify(images).length} characters`);
 
+        // Get business type from request
+        const businessType = req.body.businessType || 'auction';
+        console.log(`[${requestId}] Business type: ${businessType}`);
+        
         // Prepare the prompt - simplified and direct
         const imageCount = images.length;
         const imageText = imageCount === 1 ? 'this image' : `these ${imageCount} images`;
         
-        const prompt = `Generate a product listing for ${imageText}. Use this exact format:
+        // Generate different prompts based on business type
+        let prompt;
+        if (businessType === 'ecommerce') {
+            prompt = `You are an expert ecommerce copywriter and conversion optimization specialist. Generate a high-converting product listing for ${imageText}. 
+
+CRITICAL: Perform DEEP RESEARCH and analysis of this product. Extract ALL available information from the images including:
+- Brand name, model, and any visible text
+- Materials, construction, and build quality
+- Dimensions, size, and specifications visible
+- Features, components, and accessories
+- Target audience and use cases
+- Quality indicators and premium elements
+- Any certifications, awards, or special designations
+- Packaging and presentation details
+
+Use this exact format:
+
+🔹 **Title:** [SEO-optimized product title, max 60 chars]
+🔹 **Regular Price:** [Standard retail price based on market research, e.g., $29.99]
+🔹 **Sale Price:** [Discounted price for promotion, e.g., $24.99] 
+🔹 **Wholesale Price:** [Bulk purchase pricing, e.g., $19.99]
+🔹 **Historic Sales Data:** [Ecommerce market analysis including: Amazon, eBay, Shopify stores, wholesale platforms, competitor pricing, seasonal trends, conversion rates, customer reviews, market demand. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: "Amazon (Dec 2024): $25-35, eBay (Nov 2024): $20-30, Shopify stores (Oct 2024): $28-40, Wholesale platforms (Sep 2024): $15-25"]
+🔹 **Product Description:** [Write a COMPREHENSIVE, detailed ecommerce description with these sections using ## for headings]
+
+## What it does / Who it's for
+[2-3 sentences introducing the product and target audience with emotional appeal and specific benefits]
+
+## Product Details & Specifications
+[COMPREHENSIVE description of what the product is, its features, materials, dimensions, specifications, build quality, and any unique characteristics. Include ALL details visible in the images]
+
+## Why choose this product?
+[4-8 bullet points highlighting key value propositions, benefits, and competitive advantages. Focus on emotional benefits and outcomes]
+
+## What's inside / What you get
+[Detailed bullet list of ALL components, accessories, materials, ingredients, or features included. Be specific about quantities, sizes, and quality]
+
+## How to use / Instructions
+[Simple, clear steps for product usage with specific guidance. If unknown, say "Follow included instructions or consult with a professional."]
+
+## Who should not use / Important precautions
+[Comprehensive safety block with any warnings, restrictions, age limits, or medical considerations]
+
+## Quality & Trust indicators
+[Highlight any certifications, awards, brand reputation, warranty information, customer satisfaction data, or quality guarantees]
+
+## Perfect for / Ideal use cases
+[Specific scenarios, situations, or people who would benefit most from this product]
+
+## Why buy from us / What makes us different
+[2-3 sentences about service, support, guarantees, or unique value proposition]
+
+🔹 **Product Tags:** [15-20 relevant ecommerce tags, comma-separated, focusing on product category, benefits, target audience, and SEO keywords]
+
+Write the description in clear, engaging paragraphs. Use ## for section headings. Make it informative, persuasive, and optimized for conversions. Include emotional triggers, social proof elements, and urgency where appropriate.
+
+Pricing Strategy: Research recent comparable sales on major ecommerce platforms (Amazon, eBay, Shopify, wholesale platforms, etc.) and consider:
+- Recent sale prices for similar products (last 6-12 months)
+- Brand positioning and market segment
+- Seasonal demand trends
+- Platform-specific pricing differences
+- Regular price should be competitive with market leaders
+- Sale price should be 15-25% discount to drive conversions
+- Wholesale price should be 40-60% of retail for B2B customers
+
+Market Research Instructions:
+1. Search for similar products with comparable features, brand positioning, and target market
+2. Look at completed sales, not just asking prices
+3. Consider the impact of current market conditions and trends
+4. Analyze customer reviews and ratings for insights
+5. Research competitor pricing strategies and positioning
+6. Factor in seasonal variations (holidays, shopping seasons)
+7. Account for platform differences (Amazon vs. independent stores vs. wholesale)
+
+Always base pricing on actual market data when available, not just estimates. If specific data isn't available, explain what factors you considered in your pricing strategy.`;
+        } else if (businessType === 'autos') {
+            prompt = `Generate an automotive listing for ${imageText}. Use this exact format:
+
+🔹 **Title:** [SEO-optimized vehicle title, max 60 chars]
+🔹 **Market Value:** [Current market value based on research, e.g., $15,000]
+🔹 **Asking Price:** [Competitive asking price, e.g., $18,500] 
+🔹 **Trade Value:** [Trade-in value estimate, e.g., $12,000]
+🔹 **Historic Sales Data:** [Automotive market analysis including: AutoTrader, Cars.com, CarGurus, KBB, Edmunds, recent sales data, similar vehicles, condition factors, mileage impact, seasonal trends. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: "AutoTrader (Dec 2024): $14,000-18,000, Cars.com (Nov 2024): $15,500-19,000, CarGurus (Oct 2024): $13,000-17,000, KBB (Sep 2024): $15,000-20,000"]
+🔹 **Product Description:** [Write a detailed automotive description with these sections using ## for headings]
+
+## Vehicle Overview
+[2-3 sentences introducing the vehicle and its key features]
+
+## Vehicle Details
+[Describe the vehicle specifications, features, condition, mileage, history]
+
+## Performance & Features
+[Highlight key performance characteristics and notable features]
+
+## Market Analysis
+[Include pricing insights based on comparable sales, condition factors, and current market trends. Reference specific sales data when possible.]
+
+## Perfect For
+[Who would want this vehicle and why]
+
+## Maintenance History
+[Any known maintenance records or service history]
+
+🔹 **Product Tags:** [15-20 relevant automotive tags, comma-separated]
+
+Write the description in clear paragraphs. Use ## for section headings. Make it informative and engaging for car buyers.
+
+Pricing Strategy: Research recent comparable sales on major automotive platforms (AutoTrader, Cars.com, CarGurus, KBB, Edmunds, etc.) and consider:
+- Recent sale prices for similar vehicles (last 6-12 months)
+- Vehicle condition, mileage, and history factors
+- Seasonal market trends
+- Platform-specific pricing differences
+- Market value should reflect current market conditions
+- Asking price should be competitive but allow for negotiation
+- Trade value should reflect dealer acquisition costs
+
+Market Research Instructions:
+1. Search for similar vehicles with comparable year, make, model, mileage, and condition
+2. Look at completed sales, not just asking prices
+3. Consider the impact of current market conditions and trends
+4. Factor in seasonal variations (winter vs. summer, holiday seasons)
+5. Account for platform differences (dealer vs. private party vs. auction)
+
+Always base pricing on actual market data when available, not just estimates. If specific data isn't available, explain what factors you considered in your pricing strategy.`;
+        } else {
+            // Default auction prompt
+            prompt = `Generate a product listing for ${imageText}. Use this exact format:
 
 🔹 **Title:** [SEO-optimized title, max 60 chars]
 🔹 **Starting Bid:** [Competitive starting price based on market research, e.g., $15.00]
@@ -280,6 +409,7 @@ Market Research Instructions:
 5. Account for platform differences (eBay vs. specialized auction houses)
 
 Always base pricing on actual market data when available, not just estimates. If specific data isn't available, explain what factors you considered in your pricing strategy.`;
+        }
 
         // Call OpenAI API with timeout handling
         console.log(`[${requestId}] Calling OpenAI API...`);
@@ -315,8 +445,8 @@ Always base pricing on actual market data when available, not just estimates. If
         console.log('Raw OpenAI Response (first 500 chars):', response.substring(0, 500));
         console.log('Raw OpenAI Response (last 500 chars):', response.substring(response.length - 500));
 
-        // Parse the response
-        const sections = parseOpenAIResponse(response);
+        // Parse the response based on business type
+        const sections = parseOpenAIResponse(response, businessType);
         
         // Validate content length
         const wordCount = sections.description ? sections.description.split(/\s+/).length : 0;
@@ -495,39 +625,141 @@ function restructurePricing(aiResponse) {
     };
 }
 
+// Generate tags from description as fallback
+function generateTagsFromDescription(description, title) {
+    const tags = [];
+    
+    // Extract key terms from title
+    if (title) {
+        const titleWords = title.toLowerCase()
+            .replace(/[^\w\s]/g, ' ')
+            .split(/\s+/)
+            .filter(word => word.length > 2);
+        tags.push(...titleWords.slice(0, 5));
+    }
+    
+    // Extract key terms from description
+    const descriptionWords = description.toLowerCase()
+        .replace(/[^\w\s]/g, ' ')
+        .split(/\s+/)
+        .filter(word => word.length > 3);
+    
+    // Common ecommerce keywords
+    const ecommerceKeywords = [
+        'premium', 'quality', 'professional', 'commercial', 'wholesale', 'retail',
+        'supplement', 'vitamin', 'health', 'beauty', 'skincare', 'hair', 'nails',
+        'gummies', 'natural', 'organic', 'gluten-free', 'vegan', 'dietary',
+        'biotin', 'collagen', 'vitamin', 'antioxidant', 'nutrient', 'wellness'
+    ];
+    
+    // Find matching keywords
+    ecommerceKeywords.forEach(keyword => {
+        if (descriptionWords.includes(keyword)) {
+            tags.push(keyword);
+        }
+    });
+    
+    // Add category-based tags
+    if (description.includes('gummies') || description.includes('supplement')) {
+        tags.push('supplements', 'vitamins', 'health-products');
+    }
+    if (description.includes('beauty') || description.includes('hair') || description.includes('skin')) {
+        tags.push('beauty', 'skincare', 'hair-care');
+    }
+    if (description.includes('natural') || description.includes('organic')) {
+        tags.push('natural-products', 'organic');
+    }
+    
+    // Remove duplicates and limit to 15 tags
+    const uniqueTags = [...new Set(tags)].slice(0, 15);
+    
+    return uniqueTags.join(', ');
+}
+
 // Parse OpenAI response
-function parseOpenAIResponse(response) {
+function parseOpenAIResponse(response, businessType = 'auction') {
     const sections = {};
     
-    // More flexible regex patterns that handle different formatting
-    const patterns = {
-        title: /🔹\s*\*\*Title:\*\*\s*([^\n\r]+)/i,
-        startingBid: /🔹\s*\*\*Starting Bid:\*\*\s*([^\n\r]+)/i,
-        reservePrice: /🔹\s*\*\*Reserve Price:\*\*\s*([^\n\r]+)/i,
-        buyNowPrice: /🔹\s*\*\*Buy Now Price:\*\*\s*([^\n\r]+)/i,
-        historicSalesData: /🔹\s*\*\*Historic Sales Data:\*\*\s*([\s\S]*?)(?=🔹\s*\*\*Product Description|\s*🔹\s*\*\*Description|$)/i,
-        productDescription: /🔹\s*\*\*Product Description:\*\*\s*([\s\S]*?)(?=🔹\s*\*\*Product Tags|\s*🔹\s*\*\*Tags|$)/i,
-        productTags: /🔹\s*\*\*Product Tags[^:]*:\*\*\s*([\s\S]*?)(?=🔹|$)/i
-    };
-    
-    // Extract each section with fallback values
-    sections.title = extractSection(response, patterns.title, 'Product Title');
-    sections.startingBid = extractSection(response, patterns.startingBid, '$10.00');
-    sections.reservePrice = extractSection(response, patterns.reservePrice, '$15.00');
-    sections.buyNowPrice = extractSection(response, patterns.buyNowPrice, '$25.00');
-    sections.historicSalesData = extractSection(response, patterns.historicSalesData, 'Market research data will be included here.');
-    sections.description = extractSection(response, patterns.productDescription, 'Product description will be generated here.');
-    sections.tags = extractSection(response, patterns.productTags, 'product, item, listing');
-    
-    // Always apply pricing restructuring
-    const restructuredPricing = restructurePricing(sections);
-    
-    // Update sections with restructured pricing
-    sections.startingBid = restructuredPricing.startingBid;
-    sections.reservePrice = restructuredPricing.reservePrice;
-    sections.buyNowPrice = restructuredPricing.buyNowPrice;
-    sections.pricingStrategy = restructuredPricing.pricingStrategy;
-    sections.dataQuality = restructuredPricing.dataQuality;
+    if (businessType === 'ecommerce') {
+        // Ecommerce patterns
+        const patterns = {
+            title: /🔹\s*\*\*Title:\*\*\s*([^\n\r]+)/i,
+            regularPrice: /🔹\s*\*\*Regular Price:\*\*\s*([^\n\r]+)/i,
+            salePrice: /🔹\s*\*\*Sale Price:\*\*\s*([^\n\r]+)/i,
+            wholesalePrice: /🔹\s*\*\*Wholesale Price:\*\*\s*([^\n\r]+)/i,
+            historicSalesData: /🔹\s*\*\*Historic Sales Data:\*\*\s*([\s\S]*?)(?=🔹\s*\*\*Product Description|\s*🔹\s*\*\*Description|$)/i,
+            productDescription: /🔹\s*\*\*Product Description:\*\*\s*([\s\S]*?)(?=🔹\s*\*\*Product Tags|\s*🔹\s*\*\*Tags|$)/i,
+            productTags: /🔹\s*\*\*Product Tags[^:]*:\*\*\s*([\s\S]*?)(?=🔹|$)/i
+        };
+        
+        // Extract each section with fallback values
+        sections.title = extractSection(response, patterns.title, 'Product Title');
+        sections.regularPrice = extractSection(response, patterns.regularPrice, '$29.99');
+        sections.salePrice = extractSection(response, patterns.salePrice, '$24.99');
+        sections.wholesalePrice = extractSection(response, patterns.wholesalePrice, '$19.99');
+        sections.historicSalesData = extractSection(response, patterns.historicSalesData, 'Ecommerce market research data will be included here.');
+        sections.description = extractSection(response, patterns.productDescription, 'Product description will be generated here.');
+        sections.tags = extractSection(response, patterns.productTags, 'product, item, listing');
+        
+        // Fallback: Generate tags from description if Product Tags section is missing
+        if (sections.tags === 'product, item, listing' && sections.description) {
+            console.log('Product Tags section not found, generating tags from description...');
+            const generatedTags = generateTagsFromDescription(sections.description, sections.title);
+            sections.tags = generatedTags;
+        }
+        
+    } else if (businessType === 'autos') {
+        // Automotive patterns
+        const patterns = {
+            title: /🔹\s*\*\*Title:\*\*\s*([^\n\r]+)/i,
+            marketValue: /🔹\s*\*\*Market Value:\*\*\s*([^\n\r]+)/i,
+            askingPrice: /🔹\s*\*\*Asking Price:\*\*\s*([^\n\r]+)/i,
+            tradeValue: /🔹\s*\*\*Trade Value:\*\*\s*([^\n\r]+)/i,
+            historicSalesData: /🔹\s*\*\*Historic Sales Data:\*\*\s*([\s\S]*?)(?=🔹\s*\*\*Product Description|\s*🔹\s*\*\*Description|$)/i,
+            productDescription: /🔹\s*\*\*Product Description:\*\*\s*([\s\S]*?)(?=🔹\s*\*\*Product Tags|\s*🔹\s*\*\*Tags|$)/i,
+            productTags: /🔹\s*\*\*Product Tags[^:]*:\*\*\s*([\s\S]*?)(?=🔹|$)/i
+        };
+        
+        // Extract each section with fallback values
+        sections.title = extractSection(response, patterns.title, 'Vehicle Title');
+        sections.marketValue = extractSection(response, patterns.marketValue, '$15,000');
+        sections.askingPrice = extractSection(response, patterns.askingPrice, '$18,500');
+        sections.tradeValue = extractSection(response, patterns.tradeValue, '$12,000');
+        sections.historicSalesData = extractSection(response, patterns.historicSalesData, 'Automotive market research data will be included here.');
+        sections.description = extractSection(response, patterns.productDescription, 'Vehicle description will be generated here.');
+        sections.tags = extractSection(response, patterns.productTags, 'vehicle, car, automotive');
+        
+    } else {
+        // Default auction patterns
+        const patterns = {
+            title: /🔹\s*\*\*Title:\*\*\s*([^\n\r]+)/i,
+            startingBid: /🔹\s*\*\*Starting Bid:\*\*\s*([^\n\r]+)/i,
+            reservePrice: /🔹\s*\*\*Reserve Price:\*\*\s*([^\n\r]+)/i,
+            buyNowPrice: /🔹\s*\*\*Buy Now Price:\*\*\s*([^\n\r]+)/i,
+            historicSalesData: /🔹\s*\*\*Historic Sales Data:\*\*\s*([\s\S]*?)(?=🔹\s*\*\*Product Description|\s*🔹\s*\*\*Description|$)/i,
+            productDescription: /🔹\s*\*\*Product Description:\*\*\s*([\s\S]*?)(?=🔹\s*\*\*Product Tags|\s*🔹\s*\*\*Tags|$)/i,
+            productTags: /🔹\s*\*\*Product Tags[^:]*:\*\*\s*([\s\S]*?)(?=🔹|$)/i
+        };
+        
+        // Extract each section with fallback values
+        sections.title = extractSection(response, patterns.title, 'Product Title');
+        sections.startingBid = extractSection(response, patterns.startingBid, '$10.00');
+        sections.reservePrice = extractSection(response, patterns.reservePrice, '$15.00');
+        sections.buyNowPrice = extractSection(response, patterns.buyNowPrice, '$25.00');
+        sections.historicSalesData = extractSection(response, patterns.historicSalesData, 'Market research data will be included here.');
+        sections.description = extractSection(response, patterns.productDescription, 'Product description will be generated here.');
+        sections.tags = extractSection(response, patterns.productTags, 'product, item, listing');
+        
+        // Apply pricing restructuring for auction
+        const restructuredPricing = restructurePricing(sections);
+        
+        // Update sections with restructured pricing
+        sections.startingBid = restructuredPricing.startingBid;
+        sections.reservePrice = restructuredPricing.reservePrice;
+        sections.buyNowPrice = restructuredPricing.buyNowPrice;
+        sections.pricingStrategy = restructuredPricing.pricingStrategy;
+        sections.dataQuality = restructuredPricing.dataQuality;
+    }
     
     return sections;
 }
@@ -558,9 +790,14 @@ function extractSection(text, pattern, fallback) {
                         sections.forEach((section, index) => {
                             if (section.trim()) {
                                 if (index === 0) {
-                                    // First section might not have ** prefix
-                                    const cleanSection = section.replace(/^\*\*/, '').replace(/\*\*:/, '');
-                                    markdownDescription += `## ${cleanSection}\n\n`;
+                                    // First section - check if it has ** prefix
+                                    if (section.includes('**')) {
+                                        const cleanSection = section.replace(/^\*\*/, '').replace(/\*\*:/, '');
+                                        markdownDescription += `## ${cleanSection}\n\n`;
+                                    } else {
+                                        // Regular text, add as paragraph
+                                        markdownDescription += `${section}\n\n`;
+                                    }
                                 } else {
                                     // Remove ** and add proper heading
                                     const cleanSection = section.replace(/\*\*:/, '').replace(/\*\*$/, '');

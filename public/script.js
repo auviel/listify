@@ -321,8 +321,11 @@ function removeImage(imageId) {
 function updateGenerateButton() {
     console.log('Updating generate button. Uploaded images:', uploadedImages.length);
     if (generateBtn) {
+        const wasDisabled = generateBtn.disabled;
         generateBtn.disabled = uploadedImages.length === 0;
-        console.log('Generate button disabled:', generateBtn.disabled);
+        console.log('Generate button disabled:', generateBtn.disabled, 'was disabled:', wasDisabled);
+        console.log('Generate button element:', generateBtn);
+        console.log('Generate button classes:', generateBtn.className);
     } else {
         console.error('Generate button element not found!');
     }
@@ -330,8 +333,16 @@ function updateGenerateButton() {
 
 // Generate listing with retry mechanism
 async function generateListing(retryCount = 0) {
+    console.log('generateListing called with:', { uploadedImages: uploadedImages.length, currentTab, retryCount });
+    
     if (uploadedImages.length === 0) {
         showToast('Please upload at least one image', 'error');
+        return;
+    }
+    
+    // Prevent multiple simultaneous requests
+    if (generateBtn && generateBtn.disabled) {
+        console.log('Generate button already processing, ignoring click');
         return;
     }
     
@@ -367,6 +378,23 @@ async function generateListing(retryCount = 0) {
             formData.append('images', imageData.file);
         });
         
+        // Add current tab information to the request
+        formData.append('businessType', currentTab);
+        
+        // Get processor-specific AI prompt
+        let aiPrompt = '';
+        if (currentTab === 'auction') {
+            aiPrompt = auctionProcessor.buildAIPrompt ? auctionProcessor.buildAIPrompt({}) : 'Generate auction listing content';
+        } else if (currentTab === 'ecommerce') {
+            aiPrompt = ecommerceProcessor.buildAIPrompt ? ecommerceProcessor.buildAIPrompt({}) : 'Generate ecommerce listing content';
+        } else if (currentTab === 'autos') {
+            aiPrompt = autosProcessor.buildAIPrompt ? autosProcessor.buildAIPrompt({}) : 'Generate automotive listing content';
+        }
+        
+        if (aiPrompt) {
+            formData.append('aiPrompt', aiPrompt);
+        }
+        
         // Call backend API with timeout handling
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 180000); // 3 minutes timeout
@@ -379,21 +407,21 @@ async function generateListing(retryCount = 0) {
         
         clearTimeout(timeoutId);
         
-               if (!response.ok) {
-                   let errorData;
-                   try {
-                       errorData = await response.json();
-                   } catch (parseError) {
-                       // Handle non-JSON responses (like 413 Content Too Large)
-                       const textResponse = await response.text();
-                       if (response.status === 413) {
-                           throw new Error('Image too large. Please try with a smaller image or compress it before uploading.');
-                       } else {
-                           throw new Error(`Server error (${response.status}): ${textResponse || 'Unknown error'}`);
-                       }
-                   }
-                   throw new Error(errorData.error || 'Failed to generate listing');
-               }
+        if (!response.ok) {
+            let errorData;
+            try {
+                errorData = await response.json();
+            } catch (parseError) {
+                // Handle non-JSON responses (like 413 Content Too Large)
+                const textResponse = await response.text();
+                if (response.status === 413) {
+                    throw new Error('Image too large. Please try with a smaller image or compress it before uploading.');
+                } else {
+                    throw new Error(`Server error (${response.status}): ${textResponse || 'Unknown error'}`);
+                }
+            }
+            throw new Error(errorData.error || 'Failed to generate listing');
+        }
         
         const result = await response.json();
         
@@ -425,6 +453,11 @@ async function generateListing(retryCount = 0) {
         if (loadingModal) {
             loadingModal.style.display = 'none';
             document.body.style.overflow = 'auto';
+        }
+        
+        // Re-enable generate button
+        if (generateBtn) {
+            generateBtn.disabled = false;
         }
         
         // Handle different types of errors
@@ -495,12 +528,24 @@ function populateResults(sections) {
     }
     
     // Pricing - use appropriate processor
-    if (currentTab === 'auction') {
-        auctionProcessor.populateResults(sections);
-    } else if (currentTab === 'ecommerce') {
-        ecommerceProcessor.populateResults(sections);
-    } else if (currentTab === 'autos') {
-        autosProcessor.populateResults(sections);
+    console.log('Current tab:', currentTab);
+    console.log('Sections received:', sections);
+    
+    try {
+        if (currentTab === 'auction') {
+            console.log('Using auction processor');
+            auctionProcessor.populateResults(sections);
+        } else if (currentTab === 'ecommerce') {
+            console.log('Using ecommerce processor');
+            ecommerceProcessor.populateResults(sections);
+        } else if (currentTab === 'autos') {
+            console.log('Using autos processor');
+            autosProcessor.populateResults(sections);
+        }
+    } catch (error) {
+        console.error('Error in processor populateResults:', error);
+        // Fallback to basic display
+        console.log('Falling back to basic display');
     }
     
     // Historic Sales Data
@@ -517,6 +562,7 @@ function populateResults(sections) {
         historicSalesDataElement.setAttribute('data-full-text', sections.historicSalesData || 'Market research data will be included here.');
     }
     
+
     // Description
     const descriptionElement = document.getElementById('descriptionContent');
     if (descriptionElement) {
@@ -525,7 +571,7 @@ function populateResults(sections) {
         // Clean up hyphens in bullet points
         description = description.replace(/^- /gm, '• '); // Replace "- " with "• " at start of lines
         
-        // Convert markdown headers to HTML for better display
+        // Convert markdown headers to HTML for better display (using auction-style formatting)
         description = description
             .replace(/^## (.*$)/gim, '<h2>$1</h2>')
             .replace(/^### (.*$)/gim, '<h3>$1</h3>')
@@ -541,7 +587,35 @@ function populateResults(sections) {
     const tagsContainer = document.getElementById('tagsContent');
     if (tagsContainer) {
         tagsContainer.innerHTML = '';
-        const tags = (sections.tags || 'product, item, listing').split(',').map(tag => tag.trim());
+        let tagsText = sections.tags || 'product, item, listing';
+        
+        // Clean up the tags text - remove any markdown formatting
+        tagsText = tagsText.replace(/\*\*/g, '').replace(/\*/g, '').trim();
+        
+        // Handle different tag formats
+        let tags = [];
+        if (tagsText.includes(',')) {
+            // Comma-separated tags
+            tags = tagsText.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0);
+        } else if (tagsText.includes('\n')) {
+            // Newline-separated tags
+            tags = tagsText.split('\n').map(tag => tag.trim()).filter(tag => tag.length > 0);
+        } else if (tagsText.includes('•')) {
+            // Bullet point separated tags
+            tags = tagsText.split('•').map(tag => tag.trim()).filter(tag => tag.length > 0);
+        } else {
+            // Single tag or space-separated
+            tags = tagsText.split(/\s+/).filter(tag => tag.length > 0);
+        }
+        
+        // Remove any empty tags and limit to reasonable number
+        tags = tags.filter(tag => tag.length > 0).slice(0, 20);
+        
+        // If no valid tags found, use defaults
+        if (tags.length === 0) {
+            tags = ['product', 'item', 'listing'];
+        }
+        
         tags.forEach(tag => {
             const tagElement = document.createElement('span');
             tagElement.className = 'tag';
