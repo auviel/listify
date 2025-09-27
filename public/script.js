@@ -1,6 +1,18 @@
 // Global variables
 let uploadedImages = [];
 let progressInterval = null;
+let currentTab = 'auction';
+let currentCurrency = 'CAD';
+
+// Currency conversion rates (will be updated with live rates)
+let currencyRates = {
+    CAD: 1.0,
+    NGN: 550.0 // Fallback rate
+};
+
+// API configuration
+const EXCHANGE_API_URL = 'https://api.exchangerate-api.com/v4/latest/CAD';
+let ratesLoaded = false;
 
 // DOM elements
 const uploadArea = document.getElementById('uploadArea');
@@ -15,13 +27,23 @@ const resultsContent = document.getElementById('resultsContent');
 document.addEventListener('DOMContentLoaded', function() {
     initializeEventListeners();
     initializeTheme();
+    loadLiveRates();
+    
+    // Refresh rates every 30 minutes
+    setInterval(loadLiveRates, 30 * 60 * 1000);
 });
 
 // Initialize event listeners
 function initializeEventListeners() {
+    console.log('Initializing event listeners...');
+    console.log('File input element:', fileInput);
+    
     // File input change
     if (fileInput) {
+        console.log('Adding change event listener to file input');
         fileInput.addEventListener('change', handleFileSelect);
+    } else {
+        console.error('File input element not found!');
     }
     
     // Drag and drop events
@@ -44,12 +66,26 @@ function initializeEventListeners() {
     if (themeToggle) {
         themeToggle.addEventListener('click', toggleTheme);
     }
+    
+    // Currency selector
+    const currencySelect = document.getElementById('currencySelect');
+    if (currencySelect) {
+        currencySelect.addEventListener('change', handleCurrencyChange);
+        // Add refresh rates on double-click
+        currencySelect.addEventListener('dblclick', refreshRates);
+    }
+    
+    // Rate status indicator
+    const rateStatus = document.getElementById('rateStatus');
+    if (rateStatus) {
+        rateStatus.addEventListener('click', refreshRates);
+    }
 }
 
 // Handle upload click
 function handleUploadClick(event) {
     // Prevent event bubbling if clicking on the button
-    if (event.target.closest('.upload-btn')) {
+    if (event.target.closest('.modern-upload-btn') || event.target.closest('.upload-btn')) {
         event.stopPropagation();
     }
     
@@ -76,9 +112,14 @@ function handleUploadClick(event) {
 
 // Handle file selection
 function handleFileSelect(event) {
+    console.log('File selection triggered', event.target.files);
     const files = Array.from(event.target.files);
+    console.log('Selected files:', files);
     if (files.length > 0) {
+        console.log('Processing files...');
         processFiles(files);
+    } else {
+        console.log('No files selected');
     }
 }
 
@@ -140,13 +181,17 @@ function handleDrop(event) {
 
 // Process uploaded files
 async function processFiles(files) {
+    console.log('processFiles called with:', files);
     const imageFiles = files.filter(file => 
         file.type.startsWith('image/') || 
         file.name.toLowerCase().endsWith('.heic') || 
         file.name.toLowerCase().endsWith('.heif')
     );
     
+    console.log('Filtered image files:', imageFiles);
+    
     if (imageFiles.length === 0) {
+        console.log('No valid image files found');
         showToast('Please select image files only', 'error');
         return;
     }
@@ -161,11 +206,31 @@ async function processFiles(files) {
         try {
             let processedFile = file;
             
+            // Debug file information
+            console.log('Processing file:', {
+                name: file.name,
+                type: file.type,
+                size: file.size
+            });
+            
             // Check if file is HEIC/HEIF and convert it
             if (file.name.toLowerCase().endsWith('.heic') || file.name.toLowerCase().endsWith('.heif')) {
-                showToast('Converting HEIC image...', 'info');
-                processedFile = await convertHeicToJpeg(file);
-                showToast('HEIC conversion completed!', 'success');
+                console.log('HEIC file detected, attempting conversion...');
+                // Double-check file type to avoid processing non-HEIC files
+                if (file.type === 'image/heic' || file.type === 'image/heif' || 
+                    file.name.toLowerCase().endsWith('.heic') || file.name.toLowerCase().endsWith('.heif')) {
+                    showToast('Converting HEIC image...', 'info');
+                    try {
+                        processedFile = await convertHeicToJpeg(file);
+                        showToast('HEIC conversion completed!', 'success');
+                    } catch (conversionError) {
+                        console.error('HEIC conversion failed:', conversionError);
+                        showToast('HEIC conversion failed. Using original file.', 'warning');
+                        processedFile = file; // Use original file if conversion fails
+                    }
+                }
+            } else {
+                console.log('Non-HEIC file, processing normally...');
             }
             
             const reader = new FileReader();
@@ -178,6 +243,7 @@ async function processFiles(files) {
                 };
                 
                 uploadedImages.push(imageData);
+                console.log('Added image to uploadedImages array. Total images:', uploadedImages.length);
                 displayImagePreview(imageData);
                 updateGenerateButton();
             };
@@ -192,7 +258,11 @@ async function processFiles(files) {
 
 // Display image preview
 function displayImagePreview(imageData) {
-    if (!imagePreview) return;
+    console.log('Displaying image preview for:', imageData);
+    if (!imagePreview) {
+        console.error('Image preview element not found!');
+        return;
+    }
     
     const previewItem = document.createElement('div');
     previewItem.className = 'preview-item';
@@ -235,8 +305,12 @@ function removeImage(imageId) {
 
 // Update generate button state
 function updateGenerateButton() {
+    console.log('Updating generate button. Uploaded images:', uploadedImages.length);
     if (generateBtn) {
         generateBtn.disabled = uploadedImages.length === 0;
+        console.log('Generate button disabled:', generateBtn.disabled);
+    } else {
+        console.error('Generate button element not found!');
     }
 }
 
@@ -406,20 +480,45 @@ function populateResults(sections) {
         titleElement.textContent = sections.title || 'Product Title';
     }
     
-    // Pricing
-    const startingBidElement = document.getElementById('startingBidContent');
-    if (startingBidElement) {
-        startingBidElement.textContent = sections.startingBid || '$10.00';
-    }
-    
-    const reserveElement = document.getElementById('reservePriceContent');
-    if (reserveElement) {
-        reserveElement.textContent = sections.reservePrice || '$15.00';
-    }
-    
-    const buyNowElement = document.getElementById('buyNowPriceContent');
-    if (buyNowElement) {
-        buyNowElement.textContent = sections.buyNowPrice || '$25.00';
+    // Pricing - handle both auction and ecommerce
+    if (currentTab === 'auction') {
+        // Auction pricing
+        const startingBidElement = document.getElementById('startingBidContent');
+        if (startingBidElement) {
+            const price = parseFloat(sections.startingBid?.replace(/[$,]/g, '') || '10.00');
+            startingBidElement.textContent = formatPrice(price);
+        }
+        
+        const reserveElement = document.getElementById('reservePriceContent');
+        if (reserveElement) {
+            const price = parseFloat(sections.reservePrice?.replace(/[$,]/g, '') || '15.00');
+            reserveElement.textContent = formatPrice(price);
+        }
+        
+        const buyNowElement = document.getElementById('buyNowPriceContent');
+        if (buyNowElement) {
+            const price = parseFloat(sections.buyNowPrice?.replace(/[$,]/g, '') || '25.00');
+            buyNowElement.textContent = formatPrice(price);
+        }
+    } else if (currentTab === 'ecommerce') {
+        // Ecommerce pricing
+        const regularPriceElement = document.getElementById('regularPriceContent');
+        if (regularPriceElement) {
+            const price = parseFloat(sections.regularPrice?.replace(/[$,]/g, '') || '29.99');
+            regularPriceElement.textContent = formatPrice(price);
+        }
+        
+        const salePriceElement = document.getElementById('salePriceContent');
+        if (salePriceElement) {
+            const price = parseFloat(sections.salePrice?.replace(/[$,]/g, '') || '24.99');
+            salePriceElement.textContent = formatPrice(price);
+        }
+        
+        const wholesalePriceElement = document.getElementById('wholesalePriceContent');
+        if (wholesalePriceElement) {
+            const price = parseFloat(sections.wholesalePrice?.replace(/[$,]/g, '') || '19.99');
+            wholesalePriceElement.textContent = formatPrice(price);
+        }
     }
     
     // Historic Sales Data
@@ -467,6 +566,13 @@ function populateResults(sections) {
             tagElement.textContent = tag;
             tagsContainer.appendChild(tagElement);
         });
+    }
+    
+    // Update results image preview
+    const resultsImagePreview = document.getElementById('resultsImagePreview');
+    if (resultsImagePreview && uploadedImages.length > 0) {
+        const firstImage = uploadedImages[0];
+        resultsImagePreview.innerHTML = `<img src="${firstImage.dataUrl}" alt="Product preview" style="width: 100%; height: 100%; object-fit: cover;">`;
     }
     
     // Hide upload section and show results
@@ -521,6 +627,14 @@ function showToast(message, type = 'info') {
 // HEIC to JPEG conversion
 async function convertHeicToJpeg(heicFile) {
     try {
+        // Validate that this is actually a HEIC file
+        if (!heicFile.name.toLowerCase().endsWith('.heic') && 
+            !heicFile.name.toLowerCase().endsWith('.heif') &&
+            heicFile.type !== 'image/heic' && 
+            heicFile.type !== 'image/heif') {
+            throw new Error('File is not a HEIC/HEIF format');
+        }
+        
         // Convert HEIC to JPEG blob using heic2any library
         const convertedBlob = await heic2any({
             blob: heicFile,
@@ -747,4 +861,284 @@ function toggleHistoricData() {
         toggleIcon.classList.remove('fa-chevron-up');
         toggleIcon.classList.add('fa-chevron-down');
     }
+}
+
+// Tab switching functionality
+function switchTab(tab) {
+    currentTab = tab;
+    
+    // Update tab buttons
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+    
+    // Update UI based on tab
+    updateUIForTab(tab);
+}
+
+// Update UI elements based on current tab
+function updateUIForTab(tab) {
+    const uploadTitle = document.getElementById('uploadTitle');
+    const uploadSubtitle = document.getElementById('uploadSubtitle');
+    
+    if (tab === 'ecommerce') {
+        // Update upload section text for ecommerce
+        if (uploadTitle) uploadTitle.textContent = 'Upload Product Images';
+        if (uploadSubtitle) uploadSubtitle.textContent = 'Upload your product photos to generate optimized ecommerce listings with competitive pricing and compelling descriptions.';
+        
+        // Update pricing section for ecommerce
+        updatePricingSectionForEcommerce();
+        
+        // Clear any existing results if switching tabs
+        if (uploadedImages.length === 0) {
+            hideResults();
+        }
+    } else if (tab === 'auction') {
+        // Update upload section text for auction
+        if (uploadTitle) uploadTitle.textContent = 'Upload Product Images';
+        if (uploadSubtitle) uploadSubtitle.textContent = 'Drag and drop product photos to get started. We support JPG, PNG, and HEIC. Your uploads are private and secure.';
+        
+        // Update pricing section for auction
+        updatePricingSectionForAuction();
+        
+        // Clear any existing results if switching tabs
+        if (uploadedImages.length === 0) {
+            hideResults();
+        }
+    }
+}
+
+// Update pricing section for ecommerce
+function updatePricingSectionForEcommerce() {
+    // Hide auction pricing cards
+    const auctionCards = ['startingBidCard', 'reservePriceCard', 'buyNowPriceCard'];
+    auctionCards.forEach(cardId => {
+        const card = document.getElementById(cardId);
+        if (card) card.style.display = 'none';
+    });
+    
+    // Show ecommerce pricing cards
+    const ecommerceCards = ['regularPriceCard', 'salePriceCard', 'wholesalePriceCard'];
+    ecommerceCards.forEach(cardId => {
+        const card = document.getElementById(cardId);
+        if (card) card.style.display = 'block';
+    });
+}
+
+// Update pricing section for auction
+function updatePricingSectionForAuction() {
+    // Show auction pricing cards
+    const auctionCards = ['startingBidCard', 'reservePriceCard', 'buyNowPriceCard'];
+    auctionCards.forEach(cardId => {
+        const card = document.getElementById(cardId);
+        if (card) card.style.display = 'block';
+    });
+    
+    // Hide ecommerce pricing cards
+    const ecommerceCards = ['regularPriceCard', 'salePriceCard', 'wholesalePriceCard'];
+    ecommerceCards.forEach(cardId => {
+        const card = document.getElementById(cardId);
+        if (card) card.style.display = 'none';
+    });
+}
+
+// Hide results section
+function hideResults() {
+    if (resultsSection) {
+        resultsSection.style.display = 'none';
+    }
+    if (resultsContent) {
+        resultsContent.style.display = 'none';
+    }
+    // Show upload section
+    const uploadSection = document.querySelector('.upload-section');
+    if (uploadSection) {
+        uploadSection.style.display = 'block';
+    }
+}
+
+// Live rate loading functions
+async function loadLiveRates() {
+    try {
+        console.log('Loading live currency rates...');
+        updateCurrencySelectorLoading(true);
+        
+        const response = await fetch(EXCHANGE_API_URL);
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        if (data.rates && data.rates.NGN) {
+            currencyRates.NGN = data.rates.NGN;
+            ratesLoaded = true;
+            console.log('Live rates loaded successfully:', currencyRates);
+            showToast('Live currency rates updated', 'success');
+        } else {
+            throw new Error('Invalid API response');
+        }
+    } catch (error) {
+        console.warn('Failed to load live rates, using fallback rates:', error);
+        ratesLoaded = false;
+        showToast('Using offline rates (check internet connection)', 'warning');
+    } finally {
+        updateCurrencySelectorLoading(false);
+    }
+}
+
+async function refreshRates() {
+    console.log('Refreshing currency rates...');
+    showToast('Refreshing rates...', 'info');
+    await loadLiveRates();
+}
+
+function updateCurrencySelectorLoading(loading) {
+    const currencySelect = document.getElementById('currencySelect');
+    const rateStatus = document.getElementById('rateStatus');
+    const rateIcon = document.getElementById('rateIcon');
+    
+    if (currencySelect) {
+        if (loading) {
+            currencySelect.style.opacity = '0.6';
+            currencySelect.style.cursor = 'wait';
+        } else {
+            currencySelect.style.opacity = '1';
+            currencySelect.style.cursor = 'pointer';
+        }
+    }
+    
+    if (rateStatus && rateIcon) {
+        rateStatus.className = 'rate-status';
+        if (loading) {
+            rateStatus.classList.add('loading');
+            rateIcon.className = 'fas fa-sync-alt';
+        } else if (ratesLoaded) {
+            rateStatus.classList.add('success');
+            rateIcon.className = 'fas fa-check';
+        } else {
+            rateStatus.classList.add('error');
+            rateIcon.className = 'fas fa-exclamation-triangle';
+        }
+    }
+}
+
+// Currency conversion functions
+function handleCurrencyChange(event) {
+    currentCurrency = event.target.value;
+    updateCurrencyDisplay();
+}
+
+function convertPrice(price, fromCurrency = 'CAD', toCurrency = currentCurrency) {
+    if (fromCurrency === toCurrency) return price;
+    
+    // Convert to CAD first if needed
+    let cadPrice = price;
+    if (fromCurrency !== 'CAD') {
+        cadPrice = price / currencyRates[fromCurrency];
+    }
+    
+    // Convert to target currency
+    if (toCurrency === 'CAD') {
+        return cadPrice;
+    } else {
+        return cadPrice * currencyRates[toCurrency];
+    }
+}
+
+function formatPrice(price, currency = currentCurrency) {
+    const convertedPrice = convertPrice(price);
+    
+    if (currency === 'NGN') {
+        return `₦${Math.round(convertedPrice).toLocaleString()}`;
+    } else {
+        return `$${convertedPrice.toFixed(2)}`;
+    }
+}
+
+function updateCurrencyDisplay() {
+    // Update all price displays
+    const priceElements = [
+        'startingBidContent',
+        'reservePriceContent', 
+        'buyNowPriceContent',
+        'regularPriceContent',
+        'salePriceContent',
+        'wholesalePriceContent'
+    ];
+    
+    priceElements.forEach(elementId => {
+        const element = document.getElementById(elementId);
+        if (element && element.textContent) {
+            const currentText = element.textContent;
+            const priceMatch = currentText.match(/[\d,]+\.?\d*/);
+            if (priceMatch) {
+                const numericPrice = parseFloat(priceMatch[0].replace(/,/g, ''));
+                const formattedPrice = formatPrice(numericPrice);
+                element.textContent = formattedPrice;
+            }
+        }
+    });
+}
+
+// Navigation functionality (removed back button)
+
+// Download result functionality
+function downloadResult() {
+    if (uploadedImages.length === 0) {
+        showToast('No results to download', 'error');
+        return;
+    }
+    
+    // Get the latest result (assuming single file processing for now)
+    const latestResult = document.getElementById('titleContent')?.textContent;
+    if (!latestResult) {
+        showToast('No results available to download', 'error');
+        return;
+    }
+    
+    // Create download content based on current tab
+    let pricingSection = '';
+    if (currentTab === 'auction') {
+        pricingSection = `Starting Bid: ${document.getElementById('startingBidContent')?.textContent || 'N/A'}
+Reserve Price: ${document.getElementById('reservePriceContent')?.textContent || 'N/A'}
+Buy Now Price: ${document.getElementById('buyNowPriceContent')?.textContent || 'N/A'}`;
+    } else if (currentTab === 'ecommerce') {
+        pricingSection = `Regular Price: ${document.getElementById('regularPriceContent')?.textContent || 'N/A'}
+Sale Price: ${document.getElementById('salePriceContent')?.textContent || 'N/A'}
+Wholesale Price: ${document.getElementById('wholesalePriceContent')?.textContent || 'N/A'}`;
+    }
+    
+    // Add currency information
+    const currencyInfo = `Currency: ${currentCurrency === 'CAD' ? 'Canadian Dollar (CAD)' : 'Nigerian Naira (NGN)'}`;
+    
+    const content = `Title: ${document.getElementById('titleContent')?.textContent || 'N/A'}
+
+Pricing:
+${pricingSection}
+
+${currencyInfo}
+
+Description:
+${document.getElementById('descriptionContent')?.textContent || 'N/A'}
+
+Tags: ${document.getElementById('tagsContent')?.textContent || 'N/A'}
+
+Historic Sales Data:
+${document.getElementById('historicSalesDataContent')?.textContent || 'N/A'}`;
+
+    // Create and download file
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `product_listing_${Date.now()}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    showToast('Listing downloaded successfully!', 'success');
 }

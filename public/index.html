@@ -35,6 +35,15 @@
                     
                 </div>
                 <div class="header-controls">
+                    <div class="currency-selector">
+                        <select id="currencySelect" class="currency-dropdown">
+                            <option value="CAD">CAD $</option>
+                            <option value="NGN">NGN ₦</option>
+                        </select>
+                        <div class="rate-status" id="rateStatus" title="Double-click to refresh rates">
+                            <i class="fas fa-sync-alt" id="rateIcon"></i>
+                        </div>
+                    </div>
                     <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
                         <i class="fas fa-sun light-icon"></i>
                         <i class="fas fa-moon dark-icon"></i>
@@ -46,11 +55,29 @@
 
         <!-- Main Content -->
         <main class="main-content">
+            <!-- Tab Navigation -->
+            <div class="nav-section">
+                <div class="tab-navigation">
+                    <button class="tab-btn active" data-tab="auction" onclick="switchTab('auction')">
+                        <i class="fas fa-hammer"></i>
+                        Auction
+                    </button>
+                    <button class="tab-btn" data-tab="ecommerce" onclick="switchTab('ecommerce')">
+                        <i class="fas fa-shopping-bag"></i>
+                        Ecommerce
+                    </button>
+                </div>
+            </div>
+
             <!-- Upload Section -->
             <section class="upload-section">
-                <div class="glass-card">
-                    <h2><i class="fas fa-cloud-upload-alt"></i> Upload Product Images</h2>
-                    <p class="subtitle">Upload single or multiple product photos (JPG, PNG, HEIC, etc.) to generate SEO-optimized listings with data-driven pricing based on historic sales data</p>
+                <div class="modern-card">
+                    <!-- Header -->
+                    <div class="upload-header">
+                       
+                        <h2 id="uploadTitle">Upload Product Images</h2>
+                        <p class="upload-subtitle" id="uploadSubtitle">Drag and drop product photos to get started. We support JPG, PNG, and HEIC. Your uploads are private and secure.</p>
+                    </div>
                     
                     <!-- Image Preview Section (shown when images are uploaded) -->
                     <div class="image-preview-section" id="imagePreviewSection" style="display: none;">
@@ -62,16 +89,16 @@
                     </div>
 
                     <!-- Upload Area -->
-                    <div class="upload-area" id="uploadArea" onclick="handleUploadClick(event)">
+                    <div class="modern-upload-area" id="uploadArea" onclick="handleUploadClick(event)">
                         <div class="upload-content">
-                            <div class="upload-icon">
+                            <div class="upload-icon-large">
                                 <i class="fas fa-cloud-upload-alt"></i>
                             </div>
                             <h3>Drag & Drop Images Here</h3>
                             <p>or click to browse files • paste from clipboard (⌘+V)</p>
                             <input type="file" id="fileInput" multiple accept="image/*,.heic,.heif" style="display: none;">
-                            <button class="upload-btn" onclick="handleUploadClick(event)">
-                                <i class="fas fa-plus"></i>
+                            <button class="modern-upload-btn" onclick="document.getElementById('fileInput').click()">
+                                <i class="fas fa-folder-open"></i>
                                 Choose Files
                             </button>
                         </div>
@@ -86,8 +113,18 @@
 
             <!-- Results Section -->
             <section class="results-section" id="resultsSection" style="display: none;">
-                <div class="glass-card">
-                    <h2><i class="fas fa-list-alt"></i> Generated Listing</h2>
+                <div class="modern-results-card">
+                    <!-- Header -->
+                    <div class="results-header">
+                        <div class="results-title-section">
+                            <h2>Generated Listing</h2>
+                            <div class="results-meta">
+                                <span class="sku-info">SKU: Auto-generated</span>
+                                <span class="draft-info">Draft saved seconds ago</span>
+                            </div>
+                        </div>
+                        <div class="results-image-preview" id="resultsImagePreview"></div>
+                    </div>
 
                     <!-- Error State -->
                     <div class="error-state" id="errorState" style="display: none;">
@@ -124,31 +161,41 @@
 
 
                         <!-- Pricing Section -->
-                        <div class="pricing-section">
-                            <div class="result-group">
-                                <h3><i class="fas fa-dollar-sign"></i> Pricing</h3>
+                        <div class="modern-pricing-section" id="pricingSection">
+                           
+                            <div class="modern-pricing-grid" id="pricingGrid">
+                                <!-- Auction pricing (default) -->
+                                <div class="modern-price-card" id="startingBidCard">
+                                    <div class="price-value" id="startingBidContent"></div>
+                                    <div class="price-label">Starting Bid</div>
+                                    <div class="price-description">Recommended based on similar listings</div>
                                 </div>
-                            <div class="pricing-grid">
-                                <div class="price-card">
-                                    <h4>Starting Bid</h4>
-                                    <div class="price" id="startingBidContent"></div>
-                                    <button class="copy-btn small" onclick="copyToClipboard('startingBidContent', 'startingBid')">
-                                        <i class="fas fa-copy"></i>
-                                    </button>
+                                <div class="modern-price-card" id="reservePriceCard">
+                                    <div class="price-value" id="reservePriceContent"></div>
+                                    <div class="price-label">Reserve Price</div>
+                                    <div class="price-description">Minimum acceptable sale price</div>
                                 </div>
-                                <div class="price-card">
-                                    <h4>Reserve Price</h4>
-                                    <div class="price" id="reservePriceContent"></div>
-                                    <button class="copy-btn small" onclick="copyToClipboard('reservePriceContent', 'reservePrice')">
-                                        <i class="fas fa-copy"></i>
-                                    </button>
+                                <div class="modern-price-card" id="buyNowPriceCard">
+                                    <div class="price-value" id="buyNowPriceContent"></div>
+                                    <div class="price-label">Buy Now Price</div>
+                                    <div class="price-description">Instant purchase option</div>
                                 </div>
-                                <div class="price-card">
-                                    <h4>Buy Now Price</h4>
-                                    <div class="price" id="buyNowPriceContent"></div>
-                                    <button class="copy-btn small" onclick="copyToClipboard('buyNowPriceContent', 'buyNowPrice')">
-                                        <i class="fas fa-copy"></i>
-                                    </button>
+                                
+                                <!-- Ecommerce pricing (hidden by default) -->
+                                <div class="modern-price-card" id="regularPriceCard" style="display: none;">
+                                    <div class="price-value" id="regularPriceContent"></div>
+                                    <div class="price-label">Regular Price</div>
+                                    <div class="price-description">Standard retail price</div>
+                                </div>
+                                <div class="modern-price-card" id="salePriceCard" style="display: none;">
+                                    <div class="price-value" id="salePriceContent"></div>
+                                    <div class="price-label">Sale Price</div>
+                                    <div class="price-description">Discounted price for promotion</div>
+                                </div>
+                                <div class="modern-price-card" id="wholesalePriceCard" style="display: none;">
+                                    <div class="price-value" id="wholesalePriceContent"></div>
+                                    <div class="price-label">Wholesale Price</div>
+                                    <div class="price-description">Bulk purchase pricing</div>
                                 </div>
                             </div>
                         </div>
@@ -194,11 +241,21 @@
                             </div>
                         </div>
 
-                        <!-- Create New Listing Button -->
-                        <div class="new-listing-section">
-                            <button class="new-listing-btn" id="newListingBtn" onclick="createNewListing()">
-                                <i class="fas fa-plus"></i> Create New Listing
-                            </button>
+                        <!-- Footer Actions -->
+                        <div class="results-footer">
+                            <div class="footer-info">
+                                <p>All changes are autosaved. You can create a new listing or continue editing.</p>
+                            </div>
+                            <div class="footer-actions">
+                                <button class="download-btn" onclick="downloadResult()">
+                                    <i class="fas fa-download"></i>
+                                    Download
+                                </button>
+                                <button class="new-listing-btn" id="newListingBtn" onclick="createNewListing()">
+                                    <i class="fas fa-plus"></i>
+                                    Create New Listing
+                                </button>
+                            </div>
                         </div>
 
                     </div>
