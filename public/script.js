@@ -4,6 +4,11 @@ let progressInterval = null;
 let currentTab = 'auction';
 let currentCurrency = 'CAD';
 
+// Processing modules
+let auctionProcessor;
+let ecommerceProcessor;
+let autosProcessor;
+
 // Currency conversion rates (will be updated with live rates)
 let currencyRates = {
     CAD: 1.0,
@@ -25,6 +30,7 @@ const resultsContent = document.getElementById('resultsContent');
 
 // Initialize the application
 document.addEventListener('DOMContentLoaded', function() {
+    initializeProcessors();
     initializeEventListeners();
     initializeTheme();
     loadLiveRates();
@@ -32,6 +38,14 @@ document.addEventListener('DOMContentLoaded', function() {
     // Refresh rates every 30 minutes
     setInterval(loadLiveRates, 30 * 60 * 1000);
 });
+
+// Initialize processing modules
+function initializeProcessors() {
+    auctionProcessor = new AuctionProcessor();
+    ecommerceProcessor = new EcommerceProcessor();
+    autosProcessor = new AutosProcessor();
+    console.log('Processing modules initialized');
+}
 
 // Initialize event listeners
 function initializeEventListeners() {
@@ -480,45 +494,13 @@ function populateResults(sections) {
         titleElement.textContent = sections.title || 'Product Title';
     }
     
-    // Pricing - handle both auction and ecommerce
+    // Pricing - use appropriate processor
     if (currentTab === 'auction') {
-        // Auction pricing
-        const startingBidElement = document.getElementById('startingBidContent');
-        if (startingBidElement) {
-            const price = parseFloat(sections.startingBid?.replace(/[$,]/g, '') || '10.00');
-            startingBidElement.textContent = formatPrice(price);
-        }
-        
-        const reserveElement = document.getElementById('reservePriceContent');
-        if (reserveElement) {
-            const price = parseFloat(sections.reservePrice?.replace(/[$,]/g, '') || '15.00');
-            reserveElement.textContent = formatPrice(price);
-        }
-        
-        const buyNowElement = document.getElementById('buyNowPriceContent');
-        if (buyNowElement) {
-            const price = parseFloat(sections.buyNowPrice?.replace(/[$,]/g, '') || '25.00');
-            buyNowElement.textContent = formatPrice(price);
-        }
+        auctionProcessor.populateResults(sections);
     } else if (currentTab === 'ecommerce') {
-        // Ecommerce pricing
-        const regularPriceElement = document.getElementById('regularPriceContent');
-        if (regularPriceElement) {
-            const price = parseFloat(sections.regularPrice?.replace(/[$,]/g, '') || '29.99');
-            regularPriceElement.textContent = formatPrice(price);
-        }
-        
-        const salePriceElement = document.getElementById('salePriceContent');
-        if (salePriceElement) {
-            const price = parseFloat(sections.salePrice?.replace(/[$,]/g, '') || '24.99');
-            salePriceElement.textContent = formatPrice(price);
-        }
-        
-        const wholesalePriceElement = document.getElementById('wholesalePriceContent');
-        if (wholesalePriceElement) {
-            const price = parseFloat(sections.wholesalePrice?.replace(/[$,]/g, '') || '19.99');
-            wholesalePriceElement.textContent = formatPrice(price);
-        }
+        ecommerceProcessor.populateResults(sections);
+    } else if (currentTab === 'autos') {
+        autosProcessor.populateResults(sections);
     }
     
     // Historic Sales Data
@@ -888,7 +870,7 @@ function updateUIForTab(tab) {
         if (uploadSubtitle) uploadSubtitle.textContent = 'Upload your product photos to generate optimized ecommerce listings with competitive pricing and compelling descriptions.';
         
         // Update pricing section for ecommerce
-        updatePricingSectionForEcommerce();
+        ecommerceProcessor.updateUI();
         
         // Clear any existing results if switching tabs
         if (uploadedImages.length === 0) {
@@ -900,7 +882,22 @@ function updateUIForTab(tab) {
         if (uploadSubtitle) uploadSubtitle.textContent = 'Drag and drop product photos to get started. We support JPG, PNG, and HEIC. Your uploads are private and secure.';
         
         // Update pricing section for auction
-        updatePricingSectionForAuction();
+        auctionProcessor.updateUI();
+        
+        // Clear any existing results if switching tabs
+        if (uploadedImages.length === 0) {
+            hideResults();
+        }
+    } else if (tab === 'autos') {
+        // Show coming soon message for autos
+        showToast('Autos functionality coming soon!', 'info');
+        
+        // Update upload section text for autos (future)
+        if (uploadTitle) uploadTitle.textContent = 'Upload Vehicle Images';
+        if (uploadSubtitle) uploadSubtitle.textContent = 'Upload vehicle photos to generate automotive listings with market valuations and detailed specifications.';
+        
+        // Update pricing section for autos
+        autosProcessor.updateUI();
         
         // Clear any existing results if switching tabs
         if (uploadedImages.length === 0) {
@@ -909,39 +906,7 @@ function updateUIForTab(tab) {
     }
 }
 
-// Update pricing section for ecommerce
-function updatePricingSectionForEcommerce() {
-    // Hide auction pricing cards
-    const auctionCards = ['startingBidCard', 'reservePriceCard', 'buyNowPriceCard'];
-    auctionCards.forEach(cardId => {
-        const card = document.getElementById(cardId);
-        if (card) card.style.display = 'none';
-    });
-    
-    // Show ecommerce pricing cards
-    const ecommerceCards = ['regularPriceCard', 'salePriceCard', 'wholesalePriceCard'];
-    ecommerceCards.forEach(cardId => {
-        const card = document.getElementById(cardId);
-        if (card) card.style.display = 'block';
-    });
-}
-
-// Update pricing section for auction
-function updatePricingSectionForAuction() {
-    // Show auction pricing cards
-    const auctionCards = ['startingBidCard', 'reservePriceCard', 'buyNowPriceCard'];
-    auctionCards.forEach(cardId => {
-        const card = document.getElementById(cardId);
-        if (card) card.style.display = 'block';
-    });
-    
-    // Hide ecommerce pricing cards
-    const ecommerceCards = ['regularPriceCard', 'salePriceCard', 'wholesalePriceCard'];
-    ecommerceCards.forEach(cardId => {
-        const card = document.getElementById(cardId);
-        if (card) card.style.display = 'none';
-    });
-}
+// Legacy pricing functions removed - now handled by processors
 
 // Hide results section
 function hideResults() {
@@ -1099,16 +1064,14 @@ function downloadResult() {
         return;
     }
     
-    // Create download content based on current tab
+    // Create download content based on current tab using processors
     let pricingSection = '';
     if (currentTab === 'auction') {
-        pricingSection = `Starting Bid: ${document.getElementById('startingBidContent')?.textContent || 'N/A'}
-Reserve Price: ${document.getElementById('reservePriceContent')?.textContent || 'N/A'}
-Buy Now Price: ${document.getElementById('buyNowPriceContent')?.textContent || 'N/A'}`;
+        pricingSection = auctionProcessor.getDownloadContent();
     } else if (currentTab === 'ecommerce') {
-        pricingSection = `Regular Price: ${document.getElementById('regularPriceContent')?.textContent || 'N/A'}
-Sale Price: ${document.getElementById('salePriceContent')?.textContent || 'N/A'}
-Wholesale Price: ${document.getElementById('wholesalePriceContent')?.textContent || 'N/A'}`;
+        pricingSection = ecommerceProcessor.getDownloadContent();
+    } else if (currentTab === 'autos') {
+        pricingSection = autosProcessor.getDownloadContent();
     }
     
     // Add currency information
