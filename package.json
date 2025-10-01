@@ -1,7 +1,7 @@
 {
-  "name": "auviel-upload-tool",
+  "name": "listify-by-auviel",
   "version": "2.1.0",
-  "description": "A lightweight web-based tool for generating SEO-optimized product listings using OpenAI's API and image recognition",
+  "description": "Listify by Auviel - AI-powered product listing generation for auction, ecommerce, and automotive markets",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",

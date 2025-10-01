@@ -74,8 +74,13 @@ class App {
       });
     });
 
-    // Serve main application
+    // Serve landing page at root
     this.app.get('/', (req, res) => {
+      res.sendFile(path.join(config.paths.public, 'landing.html'));
+    });
+
+    // Serve main application at /app
+    this.app.get('/app', (req, res) => {
       res.sendFile(path.join(config.paths.public, 'index.html'));
     });
 
@@ -92,8 +97,12 @@ class App {
 
     // Catch-all handler for SPA routing
     this.app.get('*', (req, res) => {
+      // Serve app for /app routes
+      if (req.path.startsWith('/app')) {
+        res.sendFile(path.join(config.paths.public, 'index.html'));
+      }
       // Only serve index.html for non-API routes
-      if (!req.path.startsWith('/api')) {
+      else if (!req.path.startsWith('/api')) {
         res.sendFile(path.join(config.paths.public, 'index.html'));
       } else {
         ErrorHandler.handleNotFound(req, res);
