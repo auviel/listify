@@ -885,10 +885,46 @@ function switchTab(tab) {
     updateUIForTab(tab);
 }
 
+// Clear all content when switching tabs
+function clearTabContent() {
+    // Clear uploaded images
+    uploadedImages = [];
+    
+    // Clear image preview
+    const imagePreview = document.getElementById('imagePreview');
+    if (imagePreview) {
+        imagePreview.innerHTML = '';
+    }
+    
+    // Reset file input
+    const fileInput = document.getElementById('fileInput');
+    if (fileInput) {
+        fileInput.value = '';
+    }
+    
+    // Update generate button
+    updateGenerateButton();
+    
+    // Show upload section and hide results
+    const uploadSection = document.querySelector('.upload-section');
+    const resultsSection = document.getElementById('resultsSection');
+    if (uploadSection) uploadSection.style.display = 'block';
+    if (resultsSection) resultsSection.style.display = 'none';
+    
+    // Hide image preview section
+    const imagePreviewSection = document.getElementById('imagePreviewSection');
+    if (imagePreviewSection) {
+        imagePreviewSection.style.display = 'none';
+    }
+}
+
 // Update UI elements based on current tab
 function updateUIForTab(tab) {
     const uploadTitle = document.getElementById('uploadTitle');
     const uploadSubtitle = document.getElementById('uploadSubtitle');
+    
+    // Always clear content when switching tabs
+    clearTabContent();
     
     if (tab === 'ecommerce') {
         // Update upload section text for ecommerce
@@ -898,10 +934,6 @@ function updateUIForTab(tab) {
         // Update pricing section for ecommerce
         ecommerceProcessor.updateUI();
         
-        // Clear any existing results if switching tabs
-        if (uploadedImages.length === 0) {
-            hideResults();
-        }
     } else if (tab === 'auction') {
         // Update upload section text for auction
         if (uploadTitle) uploadTitle.textContent = 'Upload Product Images';
@@ -910,10 +942,6 @@ function updateUIForTab(tab) {
         // Update pricing section for auction
         auctionProcessor.updateUI();
         
-        // Clear any existing results if switching tabs
-        if (uploadedImages.length === 0) {
-            hideResults();
-        }
     } else if (tab === 'autos') {
         // Show coming soon message for autos
         showToast('Autos functionality coming soon!', 'info');
@@ -924,11 +952,6 @@ function updateUIForTab(tab) {
         
         // Update pricing section for autos
         autosProcessor.updateUI();
-        
-        // Clear any existing results if switching tabs
-        if (uploadedImages.length === 0) {
-            hideResults();
-        }
     }
 }
 
