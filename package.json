@@ -1,6 +1,6 @@
 {
   "name": "auviel-upload-tool",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "A lightweight web-based tool for generating SEO-optimized product listings using OpenAI's API and image recognition",
   "main": "src/server.js",
   "scripts": {

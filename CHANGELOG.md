@@ -1,6 +1,60 @@
 # Auviel Upload Tool - Complete Changelog
 
-## Version 2.0.0 - Modular Architecture & Enhanced Ecommerce (Latest)
+## Version 2.1.0 - Enhanced UX & Currency System (Latest)
+
+**Release Date:** January 2025
+
+### 🚀 Major Features
+
+#### Enhanced User Experience
+- **Tab Content Clearing**: Content automatically clears when switching between Auction, Ecommerce, and Autos tabs
+- **Clean Slate Experience**: Fresh start for each business type without leftover content
+- **Improved Navigation**: Better tab switching with automatic content reset
+
+#### Persistent Currency Selection
+- **localStorage Integration**: Currency selection persists across page refreshes and browser sessions
+- **Seamless Experience**: No need to re-select currency after page reload
+- **Smart Defaults**: Remembers user preference with CAD fallback
+
+#### Fixed Currency Conversion System
+- **Accurate CAD-to-NGN Conversion**: Proper conversion from GPT's CAD prices to Nigerian Naira
+- **Real-time Exchange Rates**: Live currency conversion using current market rates
+- **Stored Base Prices**: Original CAD prices preserved for accurate conversion
+- **Smart Display Logic**: Always converts from source CAD prices, not display text
+
+#### UI/UX Improvements
+- **Version in Footer**: Moved version information to footer following standard UI conventions
+- **Cleaner Header**: Simplified header with focus on primary controls
+- **Better Visual Hierarchy**: Improved layout and spacing
+
+### 🔧 Technical Improvements
+
+#### Code Quality
+- **Linter Compliance**: Fixed all ESLint errors and warnings
+- **Production Ready**: Removed console statements for production deployment
+- **Clean Codebase**: Improved code organization and maintainability
+
+#### Currency System Architecture
+- **Base Currency Strategy**: GPT always returns CAD prices for consistency
+- **Client-side Conversion**: Real-time conversion for display
+- **Data Attributes**: Stored CAD prices in HTML attributes for accurate conversion
+- **Fallback System**: Backward compatibility for existing implementations
+
+### 🐛 Bug Fixes
+- **Currency Persistence**: Fixed currency selection not persisting across page refreshes
+- **Tab Content**: Fixed content not clearing when switching tabs
+- **Price Conversion**: Fixed inaccurate currency conversion from display text
+- **Version Display**: Fixed version placement in UI
+
+### 📱 User Interface
+- **Tab Management**: Automatic content clearing on tab switch
+- **Currency Selector**: Persistent currency selection with visual feedback
+- **Footer Layout**: Professional footer with version information
+- **Responsive Design**: Maintained responsive behavior across all improvements
+
+---
+
+## Version 2.0.0 - Modular Architecture & Enhanced Ecommerce
 
 **Release Date:** September 27, 2025
 
