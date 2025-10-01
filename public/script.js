@@ -2,7 +2,7 @@
 let uploadedImages = [];
 let progressInterval = null;
 let currentTab = 'auction';
-let currentCurrency = 'CAD';
+let currentCurrency = localStorage.getItem('selectedCurrency') || 'CAD';
 
 // Services
 let apiService;
@@ -78,6 +78,9 @@ function initializeEventListeners() {
     // Currency selector
     const currencySelect = document.getElementById('currencySelect');
     if (currencySelect) {
+        // Set the saved currency value
+        currencySelect.value = currentCurrency;
+        
         currencySelect.addEventListener('change', handleCurrencyChange);
         // Add refresh rates on double-click
         currencySelect.addEventListener('dblclick', refreshRates);
@@ -975,6 +978,7 @@ function hideResults() {
 // Currency handling functions
 function handleCurrencyChange(event) {
     currentCurrency = event.target.value;
+    localStorage.setItem('selectedCurrency', currentCurrency);
     currencyService.updateCurrencyDisplay(currentCurrency);
 }
 
