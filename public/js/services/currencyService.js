@@ -124,14 +124,25 @@ class CurrencyService {
     
     priceElements.forEach(elementId => {
       const element = document.getElementById(elementId);
-      if (element && element.textContent) {
-        const currentText = element.textContent;
-        const priceMatch = currentText.match(/[\d,]+\.?\d*/);
-        if (priceMatch) {
-          const numericPrice = parseFloat(priceMatch[0].replace(/,/g, ''));
+      if (element) {
+        // First try to get the stored CAD price
+        const cadPrice = element.getAttribute('data-cad-price');
+        if (cadPrice) {
+          // Use stored CAD price for conversion
+          const numericPrice = parseFloat(cadPrice);
           const convertedPrice = this.convertPrice(numericPrice, 'CAD', currency);
           const formattedPrice = this.formatPrice(convertedPrice, currency);
           element.textContent = formattedPrice;
+        } else if (element.textContent) {
+          // Fallback: try to parse current text (for backward compatibility)
+          const currentText = element.textContent;
+          const priceMatch = currentText.match(/[\d,]+\.?\d*/);
+          if (priceMatch) {
+            const numericPrice = parseFloat(priceMatch[0].replace(/,/g, ''));
+            const convertedPrice = this.convertPrice(numericPrice, 'CAD', currency);
+            const formattedPrice = this.formatPrice(convertedPrice, currency);
+            element.textContent = formattedPrice;
+          }
         }
       }
     });

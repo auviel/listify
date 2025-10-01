@@ -245,27 +245,30 @@ A: Standard shipping is 3-5 business days, with expedited options available.
     // Populate ecommerce results in UI
     populateResults(sections) {
         
-        // Regular Price
+        // Regular Price - Store as CAD price, let currency system handle display
         const regularPriceElement = document.getElementById('regularPriceContent');
         if (regularPriceElement) {
             const price = parseFloat(sections.regularPrice?.replace(/[$,]/g, '') || '29.99');
-            regularPriceElement.textContent = formatPrice(price);
+            regularPriceElement.textContent = `$${price.toFixed(2)}`; // Store as CAD
+            regularPriceElement.setAttribute('data-cad-price', price); // Store raw CAD value
         } else {
             console.error('regularPriceContent element not found');
         }
         
-        // Sale Price
+        // Sale Price - Store as CAD price, let currency system handle display
         const salePriceElement = document.getElementById('salePriceContent');
         if (salePriceElement) {
             const price = parseFloat(sections.salePrice?.replace(/[$,]/g, '') || '24.99');
-            salePriceElement.textContent = formatPrice(price);
+            salePriceElement.textContent = `$${price.toFixed(2)}`; // Store as CAD
+            salePriceElement.setAttribute('data-cad-price', price); // Store raw CAD value
         }
         
-        // Wholesale Price
+        // Wholesale Price - Store as CAD price, let currency system handle display
         const wholesalePriceElement = document.getElementById('wholesalePriceContent');
         if (wholesalePriceElement) {
             const price = parseFloat(sections.wholesalePrice?.replace(/[$,]/g, '') || '19.99');
-            wholesalePriceElement.textContent = formatPrice(price);
+            wholesalePriceElement.textContent = `$${price.toFixed(2)}`; // Store as CAD
+            wholesalePriceElement.setAttribute('data-cad-price', price); // Store raw CAD value
         }
     }
 

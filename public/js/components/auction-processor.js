@@ -109,25 +109,28 @@ This ${category} is being offered at auction with competitive bidding. The start
 
     // Populate auction results in UI
     populateResults(sections) {
-        // Starting Bid
+        // Starting Bid - Store as CAD price, let currency system handle display
         const startingBidElement = document.getElementById('startingBidContent');
         if (startingBidElement) {
             const price = parseFloat(sections.startingBid?.replace(/[$,]/g, '') || '10.00');
-            startingBidElement.textContent = formatPrice(price);
+            startingBidElement.textContent = `$${price.toFixed(2)}`; // Store as CAD
+            startingBidElement.setAttribute('data-cad-price', price); // Store raw CAD value
         }
         
-        // Reserve Price
+        // Reserve Price - Store as CAD price, let currency system handle display
         const reserveElement = document.getElementById('reservePriceContent');
         if (reserveElement) {
             const price = parseFloat(sections.reservePrice?.replace(/[$,]/g, '') || '15.00');
-            reserveElement.textContent = formatPrice(price);
+            reserveElement.textContent = `$${price.toFixed(2)}`; // Store as CAD
+            reserveElement.setAttribute('data-cad-price', price); // Store raw CAD value
         }
         
-        // Buy Now Price
+        // Buy Now Price - Store as CAD price, let currency system handle display
         const buyNowElement = document.getElementById('buyNowPriceContent');
         if (buyNowElement) {
             const price = parseFloat(sections.buyNowPrice?.replace(/[$,]/g, '') || '25.00');
-            buyNowElement.textContent = formatPrice(price);
+            buyNowElement.textContent = `$${price.toFixed(2)}`; // Store as CAD
+            buyNowElement.setAttribute('data-cad-price', price); // Store raw CAD value
         }
     }
 

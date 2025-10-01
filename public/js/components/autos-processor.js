@@ -134,25 +134,28 @@ class AutosProcessor {
 
     // Populate autos results in UI
     populateResults(sections) {
-        // Market Value
+        // Market Value - Store as CAD price, let currency system handle display
         const marketValueElement = document.getElementById('marketValueContent');
         if (marketValueElement) {
             const price = parseFloat(sections.marketValue?.replace(/[$,]/g, '') || '15000.00');
-            marketValueElement.textContent = formatPrice(price);
+            marketValueElement.textContent = `$${price.toFixed(2)}`; // Store as CAD
+            marketValueElement.setAttribute('data-cad-price', price); // Store raw CAD value
         }
         
-        // Trade-in Value
+        // Trade-in Value - Store as CAD price, let currency system handle display
         const tradeInElement = document.getElementById('tradeInValueContent');
         if (tradeInElement) {
             const price = parseFloat(sections.tradeInValue?.replace(/[$,]/g, '') || '12000.00');
-            tradeInElement.textContent = formatPrice(price);
+            tradeInElement.textContent = `$${price.toFixed(2)}`; // Store as CAD
+            tradeInElement.setAttribute('data-cad-price', price); // Store raw CAD value
         }
         
-        // Private Sale
+        // Private Sale - Store as CAD price, let currency system handle display
         const privateSaleElement = document.getElementById('privateSaleContent');
         if (privateSaleElement) {
             const price = parseFloat(sections.privateSale?.replace(/[$,]/g, '') || '16000.00');
-            privateSaleElement.textContent = formatPrice(price);
+            privateSaleElement.textContent = `$${price.toFixed(2)}`; // Store as CAD
+            privateSaleElement.setAttribute('data-cad-price', price); // Store raw CAD value
         }
     }
 
