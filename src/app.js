@@ -37,9 +37,6 @@ class App {
       extended: true
     }));
 
-    // Static file serving
-    this.app.use(express.static(config.paths.public));
-
     // Request timeout middleware
     this.app.use((req, res, next) => {
       req.setTimeout(config.server.timeout);
@@ -84,6 +81,9 @@ class App {
       res.sendFile(path.join(config.paths.public, 'index.html'));
     });
 
+    // Static file serving (after specific routes)
+    this.app.use(express.static(config.paths.public));
+
     // Serve static files with proper headers
     this.app.use('/static', express.static(config.paths.public, {
       setHeaders: (res, path) => {
@@ -101,10 +101,12 @@ class App {
       if (req.path.startsWith('/app')) {
         res.sendFile(path.join(config.paths.public, 'index.html'));
       }
-      // Only serve index.html for non-API routes
-      else if (!req.path.startsWith('/api')) {
-        res.sendFile(path.join(config.paths.public, 'index.html'));
-      } else {
+      // Serve 404 for API routes
+      else if (req.path.startsWith('/api')) {
+        ErrorHandler.handleNotFound(req, res);
+      }
+      // For all other routes, serve 404 (landing page is handled by specific route)
+      else {
         ErrorHandler.handleNotFound(req, res);
       }
     });
