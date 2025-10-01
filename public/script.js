@@ -4,20 +4,14 @@ let progressInterval = null;
 let currentTab = 'auction';
 let currentCurrency = 'CAD';
 
+// Services
+let apiService;
+let currencyService;
+
 // Processing modules
 let auctionProcessor;
 let ecommerceProcessor;
 let autosProcessor;
-
-// Currency conversion rates (will be updated with live rates)
-let currencyRates = {
-    CAD: 1.0,
-    NGN: 550.0 // Fallback rate
-};
-
-// API configuration
-const EXCHANGE_API_URL = 'https://api.exchangerate-api.com/v4/latest/CAD';
-let ratesLoaded = false;
 
 // DOM elements
 const uploadArea = document.getElementById('uploadArea');
@@ -29,32 +23,32 @@ const loadingState = document.getElementById('loadingState');
 const resultsContent = document.getElementById('resultsContent');
 
 // Initialize the application
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', async function() {
+    await initializeServices();
     initializeProcessors();
     initializeEventListeners();
     initializeTheme();
-    loadLiveRates();
-    
-    // Refresh rates every 30 minutes
-    setInterval(loadLiveRates, 30 * 60 * 1000);
 });
+
+// Initialize services
+async function initializeServices() {
+    apiService = new ApiService();
+    currencyService = new CurrencyService();
+    await currencyService.initialize();
+}
 
 // Initialize processing modules
 function initializeProcessors() {
     auctionProcessor = new AuctionProcessor();
     ecommerceProcessor = new EcommerceProcessor();
     autosProcessor = new AutosProcessor();
-    console.log('Processing modules initialized');
 }
 
 // Initialize event listeners
 function initializeEventListeners() {
-    console.log('Initializing event listeners...');
-    console.log('File input element:', fileInput);
     
     // File input change
     if (fileInput) {
-        console.log('Adding change event listener to file input');
         fileInput.addEventListener('change', handleFileSelect);
     } else {
         console.error('File input element not found!');
@@ -126,14 +120,9 @@ function handleUploadClick(event) {
 
 // Handle file selection
 function handleFileSelect(event) {
-    console.log('File selection triggered', event.target.files);
     const files = Array.from(event.target.files);
-    console.log('Selected files:', files);
     if (files.length > 0) {
-        console.log('Processing files...');
         processFiles(files);
-    } else {
-        console.log('No files selected');
     }
 }
 
@@ -195,17 +184,14 @@ function handleDrop(event) {
 
 // Process uploaded files
 async function processFiles(files) {
-    console.log('processFiles called with:', files);
     const imageFiles = files.filter(file => 
         file.type.startsWith('image/') || 
         file.name.toLowerCase().endsWith('.heic') || 
         file.name.toLowerCase().endsWith('.heif')
     );
     
-    console.log('Filtered image files:', imageFiles);
     
     if (imageFiles.length === 0) {
-        console.log('No valid image files found');
         showToast('Please select image files only', 'error');
         return;
     }
@@ -220,16 +206,9 @@ async function processFiles(files) {
         try {
             let processedFile = file;
             
-            // Debug file information
-            console.log('Processing file:', {
-                name: file.name,
-                type: file.type,
-                size: file.size
-            });
             
             // Check if file is HEIC/HEIF and convert it
             if (file.name.toLowerCase().endsWith('.heic') || file.name.toLowerCase().endsWith('.heif')) {
-                console.log('HEIC file detected, attempting conversion...');
                 // Double-check file type to avoid processing non-HEIC files
                 if (file.type === 'image/heic' || file.type === 'image/heif' || 
                     file.name.toLowerCase().endsWith('.heic') || file.name.toLowerCase().endsWith('.heif')) {
@@ -244,7 +223,6 @@ async function processFiles(files) {
                     }
                 }
             } else {
-                console.log('Non-HEIC file, processing normally...');
             }
             
             const reader = new FileReader();
@@ -257,7 +235,6 @@ async function processFiles(files) {
                 };
                 
                 uploadedImages.push(imageData);
-                console.log('Added image to uploadedImages array. Total images:', uploadedImages.length);
                 displayImagePreview(imageData);
                 updateGenerateButton();
             };
@@ -272,7 +249,6 @@ async function processFiles(files) {
 
 // Display image preview
 function displayImagePreview(imageData) {
-    console.log('Displaying image preview for:', imageData);
     if (!imagePreview) {
         console.error('Image preview element not found!');
         return;
@@ -319,21 +295,13 @@ function removeImage(imageId) {
 
 // Update generate button state
 function updateGenerateButton() {
-    console.log('Updating generate button. Uploaded images:', uploadedImages.length);
     if (generateBtn) {
-        const wasDisabled = generateBtn.disabled;
         generateBtn.disabled = uploadedImages.length === 0;
-        console.log('Generate button disabled:', generateBtn.disabled, 'was disabled:', wasDisabled);
-        console.log('Generate button element:', generateBtn);
-        console.log('Generate button classes:', generateBtn.className);
-    } else {
-        console.error('Generate button element not found!');
     }
 }
 
 // Generate listing with retry mechanism
 async function generateListing(retryCount = 0) {
-    console.log('generateListing called with:', { uploadedImages: uploadedImages.length, currentTab, retryCount });
     
     if (uploadedImages.length === 0) {
         showToast('Please upload at least one image', 'error');
@@ -342,7 +310,6 @@ async function generateListing(retryCount = 0) {
     
     // Prevent multiple simultaneous requests
     if (generateBtn && generateBtn.disabled) {
-        console.log('Generate button already processing, ignoring click');
         return;
     }
     
@@ -372,14 +339,18 @@ async function generateListing(retryCount = 0) {
     }
     
     try {
-        // Create FormData for file upload
-        const formData = new FormData();
-        uploadedImages.forEach((imageData, index) => {
-            formData.append('images', imageData.file);
-        });
+        // Debug: Log current tab and image data
+        console.log('Current tab:', currentTab);
+        console.log('Uploaded images:', uploadedImages.length);
+        console.log('Image files:', uploadedImages.map(img => ({ name: img.originalName, size: img.file.size, type: img.file.type })));
         
-        // Add current tab information to the request
-        formData.append('businessType', currentTab);
+        // Create FormData for file upload
+        const formData = apiService.createFormData(uploadedImages.map(img => img.file), currentTab);
+        
+        // Debug: Log FormData contents
+        console.log('FormData businessType:', formData.get('businessType'));
+        console.log('FormData images count:', formData.getAll('images').length);
+        console.log('FormData aiPrompt:', formData.get('aiPrompt'));
         
         // Get processor-specific AI prompt
         let aiPrompt = '';
@@ -395,41 +366,29 @@ async function generateListing(retryCount = 0) {
             formData.append('aiPrompt', aiPrompt);
         }
         
-        // Call backend API with timeout handling
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 180000); // 3 minutes timeout
+        console.log('Final aiPrompt:', aiPrompt);
         
-        const response = await fetch('/api/generate', {
-            method: 'POST',
-            body: formData,
-            signal: controller.signal
-        });
-        
-        clearTimeout(timeoutId);
-        
-        if (!response.ok) {
-            let errorData;
-            try {
-                errorData = await response.json();
-            } catch (parseError) {
-                // Handle non-JSON responses (like 413 Content Too Large)
-                const textResponse = await response.text();
-                if (response.status === 413) {
-                    throw new Error('Image too large. Please try with a smaller image or compress it before uploading.');
-                } else {
-                    throw new Error(`Server error (${response.status}): ${textResponse || 'Unknown error'}`);
-                }
-            }
-            throw new Error(errorData.error || 'Failed to generate listing');
-        }
-        
-        const result = await response.json();
+        // Call backend API using service
+        const result = await apiService.generateListing(formData);
         
         if (result.success) {
+            // Debug: Log the actual response data
+            console.log('AI Response Data:', result.data);
+            console.log('Title:', result.data?.title);
+            console.log('Description:', result.data?.description);
+            console.log('Title length:', result.data?.title?.length);
+            console.log('Description length:', result.data?.description?.length);
+            
             // Check if we got meaningful content (not just fallback values)
             const hasValidContent = result.data && 
+                result.data.title && 
                 result.data.title !== 'Product Title' &&
-                result.data.description !== 'Product description will be generated here.';
+                result.data.title.trim().length > 0 &&
+                result.data.description && 
+                result.data.description !== 'Product description will be generated here.' &&
+                result.data.description.trim().length > 0;
+            
+            console.log('Has valid content:', hasValidContent);
             
             if (hasValidContent) {
                 // Display results
@@ -481,7 +440,6 @@ async function generateListing(retryCount = 0) {
         
         // Retry logic
         if (shouldRetry) {
-            console.log(`Retrying request (attempt ${retryCount + 1}/${maxRetries + 1})...`);
             showToast(`Retrying... (attempt ${retryCount + 1}/${maxRetries + 1})`, 'info');
             
             setTimeout(() => {
@@ -528,24 +486,18 @@ function populateResults(sections) {
     }
     
     // Pricing - use appropriate processor
-    console.log('Current tab:', currentTab);
-    console.log('Sections received:', sections);
     
     try {
         if (currentTab === 'auction') {
-            console.log('Using auction processor');
             auctionProcessor.populateResults(sections);
         } else if (currentTab === 'ecommerce') {
-            console.log('Using ecommerce processor');
             ecommerceProcessor.populateResults(sections);
         } else if (currentTab === 'autos') {
-            console.log('Using autos processor');
             autosProcessor.populateResults(sections);
         }
     } catch (error) {
         console.error('Error in processor populateResults:', error);
         // Fallback to basic display
-        console.log('Falling back to basic display');
     }
     
     // Historic Sales Data
@@ -997,129 +949,22 @@ function hideResults() {
     }
 }
 
-// Live rate loading functions
-async function loadLiveRates() {
-    try {
-        console.log('Loading live currency rates...');
-        updateCurrencySelectorLoading(true);
-        
-        const response = await fetch(EXCHANGE_API_URL);
-        
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        
-        const data = await response.json();
-        
-        if (data.rates && data.rates.NGN) {
-            currencyRates.NGN = data.rates.NGN;
-            ratesLoaded = true;
-            console.log('Live rates loaded successfully:', currencyRates);
-            showToast('Live currency rates updated', 'success');
-        } else {
-            throw new Error('Invalid API response');
-        }
-    } catch (error) {
-        console.warn('Failed to load live rates, using fallback rates:', error);
-        ratesLoaded = false;
-        showToast('Using offline rates (check internet connection)', 'warning');
-    } finally {
-        updateCurrencySelectorLoading(false);
-    }
+// Currency handling functions
+function handleCurrencyChange(event) {
+    currentCurrency = event.target.value;
+    currencyService.updateCurrencyDisplay(currentCurrency);
 }
 
 async function refreshRates() {
-    console.log('Refreshing currency rates...');
-    showToast('Refreshing rates...', 'info');
-    await loadLiveRates();
-}
-
-function updateCurrencySelectorLoading(loading) {
-    const currencySelect = document.getElementById('currencySelect');
-    const rateStatus = document.getElementById('rateStatus');
-    const rateIcon = document.getElementById('rateIcon');
-    
-    if (currencySelect) {
-        if (loading) {
-            currencySelect.style.opacity = '0.6';
-            currencySelect.style.cursor = 'wait';
-        } else {
-            currencySelect.style.opacity = '1';
-            currencySelect.style.cursor = 'pointer';
-        }
-    }
-    
-    if (rateStatus && rateIcon) {
-        rateStatus.className = 'rate-status';
-        if (loading) {
-            rateStatus.classList.add('loading');
-            rateIcon.className = 'fas fa-sync-alt';
-        } else if (ratesLoaded) {
-            rateStatus.classList.add('success');
-            rateIcon.className = 'fas fa-check';
-        } else {
-            rateStatus.classList.add('error');
-            rateIcon.className = 'fas fa-exclamation-triangle';
-        }
-    }
-}
-
-// Currency conversion functions
-function handleCurrencyChange(event) {
-    currentCurrency = event.target.value;
-    updateCurrencyDisplay();
-}
-
-function convertPrice(price, fromCurrency = 'CAD', toCurrency = currentCurrency) {
-    if (fromCurrency === toCurrency) return price;
-    
-    // Convert to CAD first if needed
-    let cadPrice = price;
-    if (fromCurrency !== 'CAD') {
-        cadPrice = price / currencyRates[fromCurrency];
-    }
-    
-    // Convert to target currency
-    if (toCurrency === 'CAD') {
-        return cadPrice;
-    } else {
-        return cadPrice * currencyRates[toCurrency];
-    }
+    await currencyService.refreshRates();
 }
 
 function formatPrice(price, currency = currentCurrency) {
-    const convertedPrice = convertPrice(price);
-    
-    if (currency === 'NGN') {
-        return `₦${Math.round(convertedPrice).toLocaleString()}`;
-    } else {
-        return `$${convertedPrice.toFixed(2)}`;
-    }
+    return currencyService.formatPrice(price, currency);
 }
 
-function updateCurrencyDisplay() {
-    // Update all price displays
-    const priceElements = [
-        'startingBidContent',
-        'reservePriceContent', 
-        'buyNowPriceContent',
-        'regularPriceContent',
-        'salePriceContent',
-        'wholesalePriceContent'
-    ];
-    
-    priceElements.forEach(elementId => {
-        const element = document.getElementById(elementId);
-        if (element && element.textContent) {
-            const currentText = element.textContent;
-            const priceMatch = currentText.match(/[\d,]+\.?\d*/);
-            if (priceMatch) {
-                const numericPrice = parseFloat(priceMatch[0].replace(/,/g, ''));
-                const formattedPrice = formatPrice(numericPrice);
-                element.textContent = formattedPrice;
-            }
-        }
-    });
+function convertPrice(price, fromCurrency = 'CAD', toCurrency = currentCurrency) {
+    return currencyService.convertPrice(price, fromCurrency, toCurrency);
 }
 
 // Navigation functionality (removed back button)

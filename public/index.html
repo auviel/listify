@@ -4,10 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Auviel Upload Tool - GGA v2.0.0</title>
-    <script>
-        // Redirect to auction page by default
-        window.location.href = 'auction.html';
-    </script>
     
     <!-- Favicon and Browser Icons -->
     <link rel="icon" type="image/x-icon" href="images/favicon.ico">
@@ -28,10 +24,17 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+    <!-- Services -->
+    <script src="js/services/apiService.js"></script>
+    <script src="js/services/currencyService.js"></script>
+    
+    <!-- Utils -->
+    <script src="js/utils/helpers.js"></script>
+    
     <!-- Processing Modules -->
-    <script src="js/auction-processor.js"></script>
-    <script src="js/ecommerce-processor.js"></script>
-    <script src="js/autos-processor.js"></script>
+    <script src="js/components/auction-processor.js"></script>
+    <script src="js/components/ecommerce-processor.js"></script>
+    <script src="js/components/autos-processor.js"></script>
 </head>
 <body>
     <div class="container">

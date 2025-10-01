@@ -244,13 +244,11 @@ A: Standard shipping is 3-5 business days, with expedited options available.
 
     // Populate ecommerce results in UI
     populateResults(sections) {
-        console.log('EcommerceProcessor.populateResults called with:', sections);
         
         // Regular Price
         const regularPriceElement = document.getElementById('regularPriceContent');
         if (regularPriceElement) {
             const price = parseFloat(sections.regularPrice?.replace(/[$,]/g, '') || '29.99');
-            console.log('Setting regular price:', price);
             regularPriceElement.textContent = formatPrice(price);
         } else {
             console.error('regularPriceContent element not found');
@@ -278,10 +276,6 @@ Sale Price: ${document.getElementById('salePriceContent')?.textContent || 'N/A'}
 Wholesale Price: ${document.getElementById('wholesalePriceContent')?.textContent || 'N/A'}`;
     }
 
-    // Build AI prompt for ecommerce listings
-    buildAIPrompt() {
-        return this.buildAIPrompt({}); // Use the existing method with empty data
-    }
 }
 
 // Export for use in main script

@@ -1,0 +1,187 @@
+const OpenAIService = require('../services/openaiService');
+const ImageService = require('../services/imageService');
+const config = require('../config');
+
+/**
+ * Listing Controller for handling product listing generation
+ */
+class ListingController {
+  constructor () {
+    this.openaiService = new OpenAIService();
+    this.imageService = new ImageService();
+  }
+
+  /**
+   * Generate product listing
+   * @param {Object} req - Express request object
+   * @param {Object} res - Express response object
+   * @param {Function} next - Express next function
+   */
+  async generateListing (req, res, next) {
+    const startTime = Date.now();
+    const requestId = this.generateRequestId();
+
+    try {
+      console.log(`[${requestId}] Starting listing generation`);
+      console.log(`[${requestId}] Request body:`, req.body);
+      console.log(`[${requestId}] Files:`, req.files?.length || 0);
+      console.log(`[${requestId}] Business type:`, req.businessType);
+
+      // Validate request
+      if (!req.files || req.files.length === 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'No images uploaded',
+          requestId,
+          timestamp: new Date().toISOString()
+        });
+      }
+
+      // Process images
+      console.log(`[${requestId}] Processing ${req.files.length} images`);
+      const processedImages = await this.imageService.processImages(req.files);
+      console.log(`[${requestId}] Processed images:`, processedImages.length);
+
+      // Get business type
+      const businessType = req.businessType || 'auction';
+      console.log(`[${requestId}] Business type: ${businessType}`);
+      console.log(`[${requestId}] AI Prompt:`, req.body.aiPrompt);
+
+      // Generate listing using OpenAI
+      console.log(`[${requestId}] Calling OpenAI API...`);
+      const result = await this.openaiService.generateListing(
+        processedImages,
+        businessType,
+        req.body.aiPrompt
+      );
+
+      // Calculate processing time
+      const processingTime = Date.now() - startTime;
+      // console.log(`[${requestId}] Request completed in ${processingTime}ms`);
+
+      // Return success response
+      res.json({
+        success: true,
+        data: result.data,
+        usage: result.usage,
+        requestId,
+        processingTime,
+        businessType,
+        imageCount: req.files.length
+      });
+    } catch (error) {
+      // console.error(`[${requestId}] Error generating listing:`, error);
+      const processingTime = Date.now() - startTime;
+      // Handle specific errors
+      if (error.message.includes('timeout')) {
+        return res.status(408).json({
+          success: false,
+          error: 'Request timeout. The AI analysis is taking too long. Please try with fewer or smaller images.',
+          requestId,
+          processingTime,
+          timestamp: new Date().toISOString()
+        });
+      }
+
+      if (error.message.includes('quota')) {
+        return res.status(429).json({
+          success: false,
+          error: 'API quota exceeded. Please try again later.',
+          requestId,
+          processingTime,
+          timestamp: new Date().toISOString()
+        });
+      }
+
+      if (error.message.includes('rate limit')) {
+        return res.status(429).json({
+          success: false,
+          error: 'Rate limit exceeded. Please wait a moment before trying again.',
+          requestId,
+          processingTime,
+          timestamp: new Date().toISOString()
+        });
+      }
+
+      // Generic error response
+      res.status(500).json({
+        success: false,
+        error: 'Error generating listing. Please try again.',
+        details: config.server.env === 'development' ? error.message : undefined,
+        requestId,
+        processingTime,
+        timestamp: new Date().toISOString()
+      });
+    }
+  }
+
+  /**
+   * Get health status
+   * @param {Object} req - Express request object
+   * @param {Object} res - Express response object
+   */
+  getHealth (req, res) {
+    const health = {
+      status: 'healthy',
+      timestamp: new Date().toISOString(),
+      environment: config.server.env,
+      version: process.env.npm_package_version || '1.0.0',
+      uptime: process.uptime(),
+      memory: process.memoryUsage(),
+      config: {
+        openai: {
+          configured: !!config.openai.apiKey,
+          model: config.openai.model
+        },
+        blob: {
+          enabled: config.blob.enabled
+        },
+        upload: {
+          maxFileSize: config.upload.maxFileSize,
+          maxFiles: config.upload.maxFiles,
+          allowedTypes: config.upload.allowedTypes
+        }
+      }
+    };
+
+    res.json(health);
+  }
+
+  /**
+   * Get API information
+   * @param {Object} req - Express request object
+   * @param {Object} res - Express response object
+   */
+  getApiInfo (req, res) {
+    const apiInfo = {
+      name: 'Auviel Upload Tool API',
+      version: '2.0.0',
+      description: 'AI-powered product listing generation service',
+      endpoints: {
+        'POST /api/generate': 'Generate product listing from images',
+        'GET /api/health': 'Get service health status',
+        'GET /api/info': 'Get API information'
+      },
+      supportedBusinessTypes: ['auction', 'ecommerce', 'autos'],
+      supportedImageFormats: config.upload.allowedTypes,
+      maxFileSize: config.upload.maxFileSize,
+      maxFiles: config.upload.maxFiles,
+      rateLimit: {
+        windowMs: config.rateLimit.windowMs,
+        max: config.rateLimit.max
+      }
+    };
+
+    res.json(apiInfo);
+  }
+
+  /**
+   * Generate unique request ID
+   * @returns {string} Request ID
+   */
+  generateRequestId () {
+    return Math.random().toString(36).substr(2, 9);
+  }
+}
+
+module.exports = ListingController;
