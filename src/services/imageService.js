@@ -51,22 +51,18 @@ class ImageService {
    */
   async processImage (file) {
     try {
-      console.log('Processing image:', file.originalname, 'Size:', file.size);
-      
+      // Processing image for upload
+
       // Try to upload to Vercel Blob Storage first
       if (config.blob.enabled) {
-        console.log('Attempting blob storage upload...');
         const imageUrl = await this.uploadToBlobStorage(file);
-        console.log('Blob storage success:', imageUrl);
         return {
           type: 'image_url',
           image_url: { url: imageUrl }
         };
       } else {
-        console.log('Blob storage disabled, using base64 compression...');
         // Fallback to base64 compression
         const compressedBuffer = await this.compressImage(file.buffer);
-        console.log('Base64 compression success, size:', compressedBuffer.length);
         return {
           type: 'image_url',
           image_url: {
@@ -75,11 +71,8 @@ class ImageService {
         };
       }
     } catch (error) {
-      console.error('Image processing failed:', error);
-      console.log('Using final fallback to base64 without compression...');
       // Final fallback to base64 without compression
       const fallbackUrl = `data:image/jpeg;base64,${file.buffer.toString('base64')}`;
-      console.log('Fallback base64 size:', fallbackUrl.length);
       return {
         type: 'image_url',
         image_url: {

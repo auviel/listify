@@ -22,10 +22,7 @@ class ListingController {
     const requestId = this.generateRequestId();
 
     try {
-      console.log(`[${requestId}] Starting listing generation`);
-      console.log(`[${requestId}] Request body:`, req.body);
-      console.log(`[${requestId}] Files:`, req.files?.length || 0);
-      console.log(`[${requestId}] Business type:`, req.businessType);
+      // Logging removed for production
 
       // Validate request
       if (!req.files || req.files.length === 0) {
@@ -38,17 +35,12 @@ class ListingController {
       }
 
       // Process images
-      console.log(`[${requestId}] Processing ${req.files.length} images`);
       const processedImages = await this.imageService.processImages(req.files);
-      console.log(`[${requestId}] Processed images:`, processedImages.length);
 
       // Get business type
       const businessType = req.businessType || 'auction';
-      console.log(`[${requestId}] Business type: ${businessType}`);
-      console.log(`[${requestId}] AI Prompt:`, req.body.aiPrompt);
 
       // Generate listing using OpenAI
-      console.log(`[${requestId}] Calling OpenAI API...`);
       const result = await this.openaiService.generateListing(
         processedImages,
         businessType,
