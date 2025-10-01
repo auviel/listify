@@ -65,6 +65,25 @@
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
+            color: var(--text-primary); /* Fallback for browsers that don't support background-clip */
+        }
+        
+        /* Light mode title */
+        [data-theme="light"] .landing-title {
+            background: linear-gradient(135deg, #1f2937 0%, #6366f1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            color: #1f2937; /* Fallback */
+        }
+        
+        /* Dark mode title */
+        [data-theme="dark"] .landing-title {
+            background: linear-gradient(135deg, #f9fafb 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            color: #f9fafb; /* Fallback */
         }
         
         .landing-subtitle {
@@ -72,6 +91,16 @@
             color: var(--text-secondary);
             margin-bottom: 2rem;
             font-weight: 400;
+        }
+        
+        /* Light mode subtitle */
+        [data-theme="light"] .landing-subtitle {
+            color: #6b7280;
+        }
+        
+        /* Dark mode subtitle */
+        [data-theme="dark"] .landing-subtitle {
+            color: #9ca3af;
         }
         
         .landing-description {
@@ -82,6 +111,16 @@
             max-width: 600px;
             margin-left: auto;
             margin-right: auto;
+        }
+        
+        /* Light mode description */
+        [data-theme="light"] .landing-description {
+            color: #4b5563;
+        }
+        
+        /* Dark mode description */
+        [data-theme="dark"] .landing-description {
+            color: #d1d5db;
         }
         
         .features-grid {
