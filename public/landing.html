@@ -142,11 +142,26 @@
             font-size: 1.1rem;
             transition: all 0.3s ease;
             box-shadow: 0 10px 30px rgba(99, 102, 241, 0.3);
+            border: 2px solid transparent;
         }
         
         .go-to-app-btn:hover {
             transform: translateY(-2px);
             box-shadow: 0 15px 40px rgba(99, 102, 241, 0.4);
+            color: white;
+        }
+        
+        /* Light mode button adjustments */
+        [data-theme="light"] .go-to-app-btn {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            color: white;
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4);
+        }
+        
+        [data-theme="light"] .go-to-app-btn:hover {
+            background: linear-gradient(135deg, #5b5cf0 0%, #7c3aed 100%);
+            color: white;
+            box-shadow: 0 15px 40px rgba(99, 102, 241, 0.5);
         }
         
         .version-badge {
@@ -161,12 +176,40 @@
             display: inline-block;
         }
         
+        /* Light mode version badge */
+        [data-theme="light"] .version-badge {
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            color: #374151;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Dark mode version badge */
+        [data-theme="dark"] .version-badge {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #9ca3af;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        
         .footer-landing {
             margin-top: 4rem;
             padding-top: 2rem;
             border-top: 1px solid var(--glass-border);
             color: var(--text-secondary);
             font-size: 0.9rem;
+        }
+        
+        /* Light mode footer */
+        [data-theme="light"] .footer-landing {
+            color: #6b7280;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Dark mode footer */
+        [data-theme="dark"] .footer-landing {
+            color: #9ca3af;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
         }
         
         @media (max-width: 768px) {
