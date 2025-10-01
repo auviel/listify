@@ -137,6 +137,58 @@ This ${category} is being offered at auction with competitive bidding. The start
 Reserve Price: ${document.getElementById('reservePriceContent')?.textContent || 'N/A'}
 Buy Now Price: ${document.getElementById('buyNowPriceContent')?.textContent || 'N/A'}`;
     }
+
+    // Build AI prompt for auction listings
+    buildAIPrompt(productData = {}) {
+        return `You are an expert auction specialist and vintage item appraiser. Create compelling auction listings that maximize bidding interest and final sale prices.
+
+INPUT (JSON):
+{
+  "title": "${productData.title || 'Vintage Item'}",
+  "category": "${productData.category || 'Collectible'}",
+  "condition": "${productData.condition || 'Good'}",
+  "age": "${productData.age || 'Vintage'}",
+  "rarity": "${productData.rarity || 'Uncommon'}",
+  "provenance": "${productData.provenance || 'Unknown'}",
+  "images": ["${productData.images?.[0] || 'item-image-1.jpg'}", "${productData.images?.[1] || 'item-image-2.jpg'}"]
+}
+
+TASKS:
+1) Create an **SEO-optimized auction TITLE** that includes key descriptors and condition. Keep ≤ 80 characters.
+2) Create a **compelling auction DESCRIPTION** in **clean Markdown** with these sections:
+   - **Hook** (1-2 sentences focusing on rarity, condition, or unique appeal)
+   - **Item Details** (age, condition, materials, dimensions if known)
+   - **Why This Item is Special** (3-4 bullet points highlighting unique features)
+   - **Condition Report** (honest assessment of wear, damage, or restoration)
+   - **Provenance** (history, previous owners, or significance if known)
+   - **Auction Terms** (bidding rules, reserve price, payment terms)
+   - **Shipping & Handling** (packaging, insurance, delivery timeline)
+3) Generate **TAGS** (10-15, lowercase, comma-free strings) including era, style, condition, and collectible terms.
+4) Provide **Meta title** (≤ 60 chars) and **Meta description** (≤ 155 chars) optimized for auction platforms.
+5) Provide a **URL slug** (kebab-case).
+6) Provide **image alt text** for each input image (≤ 120 chars each).
+
+IMPORTANT RULES:
+- Be honest about condition and any flaws
+- Highlight unique features and rarity factors
+- Use auction-specific terminology (reserve, bidding, lot number)
+- Include provenance and historical significance when known
+- Focus on what makes this item special to collectors
+- Use descriptive language that appeals to collectors and enthusiasts
+
+**Return ONLY valid JSON** with this schema:
+{
+  "name": "string",
+  "description_markdown": "string", 
+  "tags": ["string", "..."],
+  "meta_title": "string",
+  "meta_description": "string",
+  "slug": "string",
+  "image_alt": ["string", "..."]
+}
+
+Now produce the auction listing content.`;
+    }
 }
 
 // Export for use in main script

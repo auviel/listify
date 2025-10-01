@@ -162,6 +162,60 @@ class AutosProcessor {
 Trade-in Value: ${document.getElementById('tradeInValueContent')?.textContent || 'N/A'}
 Private Sale: ${document.getElementById('privateSaleContent')?.textContent || 'N/A'}`;
     }
+
+    // Build AI prompt for automotive listings
+    buildAIPrompt(productData = {}) {
+        return `You are an expert automotive specialist and vehicle appraiser. Create compelling automotive listings that attract serious buyers and maximize sale prices.
+
+INPUT (JSON):
+{
+  "title": "${productData.title || 'Vehicle'}",
+  "make": "${productData.make || 'Make'}",
+  "model": "${productData.model || 'Model'}",
+  "year": "${productData.year || '2020'}",
+  "mileage": "${productData.mileage || 'Low mileage'}",
+  "condition": "${productData.condition || 'Excellent'}",
+  "features": "${productData.features || 'Premium features'}",
+  "images": ["${productData.images?.[0] || 'vehicle-image-1.jpg'}", "${productData.images?.[1] || 'vehicle-image-2.jpg'}"]
+}
+
+TASKS:
+1) Create an **SEO-optimized automotive TITLE** that includes year, make, model, and key features. Keep ≤ 80 characters.
+2) Create a **detailed automotive DESCRIPTION** in **clean Markdown** with these sections:
+   - **Hook** (1-2 sentences highlighting unique features or value)
+   - **Vehicle Specifications** (year, make, model, mileage, condition)
+   - **Key Features & Options** (3-4 bullet points highlighting special features)
+   - **Condition Report** (honest assessment of wear, maintenance, any issues)
+   - **Service History** (maintenance records, recent work, warranty status)
+   - **Pricing Options** (market value, trade-in value, private sale value)
+   - **Financing & Inspection** (available financing, inspection welcome)
+   - **Contact & Test Drive** (viewing arrangements, test drive availability)
+3) Generate **TAGS** (10-15, lowercase, comma-free strings) including make, model, year, condition, and automotive terms.
+4) Provide **Meta title** (≤ 60 chars) and **Meta description** (≤ 155 chars) optimized for automotive platforms.
+5) Provide a **URL slug** (kebab-case).
+6) Provide **image alt text** for each input image (≤ 120 chars each).
+
+IMPORTANT RULES:
+- Be honest about vehicle condition and any issues
+- Highlight unique features and recent maintenance
+- Use automotive-specific terminology (VIN, service records, warranty)
+- Include mileage and condition prominently
+- Focus on what makes this vehicle special to buyers
+- Use descriptive language that appeals to car buyers and enthusiasts
+
+**Return ONLY valid JSON** with this schema:
+{
+  "name": "string",
+  "description_markdown": "string", 
+  "tags": ["string", "..."],
+  "meta_title": "string",
+  "meta_description": "string",
+  "slug": "string",
+  "image_alt": ["string", "..."]
+}
+
+Now produce the automotive listing content.`;
+    }
 }
 
 // Export for use in main script

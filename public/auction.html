@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auviel Upload Tool - Auction v2.0.0</title>
+    
+    <!-- Favicon and Browser Icons -->
+    <link rel="icon" type="image/x-icon" href="images/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="images/android-chrome-192x192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="images/android-chrome-512x512.png">
+    <link rel="manifest" href="images/site.webmanifest">
+    
+    <!-- Meta tags for better browser integration -->
+    <meta name="theme-color" content="#010101">
+    <meta name="msapplication-TileColor" content="#010101">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Auviel Upload Tool">
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+    <!-- Auction Processing Module -->
+    <script src="js/auction-processor.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <img src="images/logo.png" alt="Auviel Logo" class="logo-img">
+                </div>
+                <div class="header-controls">
+                    <div class="currency-selector">
+                        <select id="currencySelect" class="currency-dropdown">
+                            <option value="CAD">CAD $</option>
+                            <option value="NGN">NGN ₦</option>
+                        </select>
+                        <div class="rate-status" id="rateStatus" title="Double-click to refresh rates">
+                            <i class="fas fa-sync-alt" id="rateIcon"></i>
+                        </div>
+                    </div>
+                    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+                        <i class="fas fa-sun light-icon"></i>
+                        <i class="fas fa-moon dark-icon"></i>
+                    </button>
+                    <div class="version">Auction v2.0.0</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <div class="nav-section">
+            <div class="tab-navigation">
+                <button class="tab-btn active" onclick="window.location.href='auction.html'">
+                    <i class="fas fa-hammer"></i>
+                    Auction
+                </button>
+                <button class="tab-btn" onclick="window.location.href='ecommerce.html'">
+                    <i class="fas fa-shopping-bag"></i>
+                    Ecommerce
+                </button>
+                <button class="tab-btn" onclick="window.location.href='autos.html'" disabled>
+                    <i class="fas fa-car"></i>
+                    Autos
+                    <span class="coming-soon">Coming soon</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Upload Section -->
+            <section class="upload-section">
+                <div class="modern-card">
+                    <!-- Header -->
+                    <div class="upload-header">
+                        <h2 id="uploadTitle">Upload Product Images</h2>
+                        <p class="upload-subtitle" id="uploadSubtitle">Drag and drop product photos to get started. We support JPG, PNG, and HEIC. Your uploads are private and secure.</p>
+                    </div>
+                    
+                    <!-- Image Preview Section (shown when images are uploaded) -->
+                    <div class="image-preview-section" id="imagePreviewSection" style="display: none;">
+                        <h3 class="preview-title">
+                            <i class="fas fa-images"></i>
+                            Uploaded Images
+                        </h3>
+                        <div class="image-preview" id="imagePreview"></div>
+                    </div>
+
+                    <!-- Upload Area -->
+                    <div class="modern-upload-area" id="uploadArea" onclick="handleUploadClick(event)">
+                        <div class="upload-content">
+                            <div class="upload-icon-large">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                            </div>
+                            <h3>Drag & Drop Images Here</h3>
+                            <p>or click to browse files • paste from clipboard (⌘+V)</p>
+                            <input type="file" id="fileInput" multiple accept="image/*,.heic,.heif" style="display: none;">
+                            <button class="modern-upload-btn" onclick="document.getElementById('fileInput').click()">
+                                <i class="fas fa-folder-open"></i>
+                                Choose Files
+                            </button>
+                        </div>
+                    </div>
+
+                    <button class="generate-btn" id="generateBtn" disabled>
+                        <i class="fas fa-magic"></i>
+                        Generate Auction Listing
+                    </button>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <section class="results-section" id="resultsSection" style="display: none;">
+                <div class="modern-results-card">
+                    <!-- Header -->
+                    <div class="results-header">
+                        <div class="results-title-section">
+                            <h2>Generated Auction Listing</h2>
+                            <div class="results-meta">
+                                <span class="sku-info">SKU: Auto-generated</span>
+                                <span class="draft-info">Draft saved seconds ago</span>
+                            </div>
+                        </div>
+                        <div class="results-image-preview" id="resultsImagePreview"></div>
+                    </div>
+
+                    <!-- Error State -->
+                    <div class="error-state" id="errorState" style="display: none;">
+                        <div class="error-content">
+                            <div class="error-icon">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <h3>Image Analysis Failed</h3>
+                            <p id="errorMessage">Unable to analyze the uploaded images.</p>
+                            <div class="error-actions">
+                                <button class="retry-btn" onclick="retryUpload()">
+                                    <i class="fas fa-redo"></i> Try Different Images
+                                </button>
+                                <button class="help-btn" onclick="showImageTips()">
+                                    <i class="fas fa-lightbulb"></i> Image Tips
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Results Content -->
+                    <div class="results-content" id="resultsContent" style="display: none;">
+                        <!-- Title Section -->
+                        <div class="result-group">
+                            <h3><i class="fas fa-heading"></i> Title</h3>
+                            <div class="copy-container">
+                                <div class="content-box" id="titleContent"></div>
+                                <button class="copy-btn" onclick="copyToClipboard('titleContent', 'title')">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Pricing Section -->
+                        <div class="modern-pricing-section" id="pricingSection">
+                            <div class="modern-pricing-grid" id="pricingGrid">
+                                <!-- Auction pricing -->
+                                <div class="modern-price-card" id="startingBidCard">
+                                    <div class="price-value" id="startingBidContent"></div>
+                                    <div class="price-label">Starting Bid</div>
+                                    <div class="price-description">Recommended based on similar listings</div>
+                                </div>
+                                <div class="modern-price-card" id="reservePriceCard">
+                                    <div class="price-value" id="reservePriceContent"></div>
+                                    <div class="price-label">Reserve Price</div>
+                                    <div class="price-description">Minimum acceptable sale price</div>
+                                </div>
+                                <div class="modern-price-card" id="buyNowPriceCard">
+                                    <div class="price-value" id="buyNowPriceContent"></div>
+                                    <div class="price-label">Buy Now Price</div>
+                                    <div class="price-description">Instant purchase option</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Historic Sales Data Section -->
+                        <div class="result-group">
+                            <h3 class="collapsible-header" onclick="toggleHistoricData()">
+                                <i class="fas fa-chart-line"></i> Historic Sales Data
+                                <i class="fas fa-chevron-down toggle-icon" id="historicDataToggle"></i>
+                            </h3>
+                            <div class="copy-container collapsible-content" id="historicDataContent" style="display: none;">
+                                <div class="content-box historic-data-box" id="historicSalesDataContent"></div>
+                            </div>
+                        </div>
+
+                        <!-- Product Description -->
+                        <div class="result-group">
+                            <div class="description-header">
+                                <h3><i class="fas fa-align-left"></i> Product Description</h3>
+                                <div class="description-tabs">
+                                    <button class="tab-btn active" id="previewTab" onclick="switchDescriptionTab('preview')">
+                                        <i class="fas fa-eye"></i> Preview
+                                    </button>
+                                    <button class="tab-btn" id="codeTab" onclick="switchDescriptionTab('code')">
+                                        <i class="fas fa-code"></i> Source
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="copy-container">
+                                <div class="content-box description-box" id="descriptionContent"></div>
+                                <div class="description-controls">
+                                    <button class="expand-btn" id="expandBtn" onclick="toggleDescription()">
+                                        <i class="fas fa-chevron-down"></i> Show More
+                                    </button>
+                                    <button class="copy-btn" onclick="copyToClipboard('descriptionContent', 'description')">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Product Tags -->
+                        <div class="result-group">
+                            <h3><i class="fas fa-tags"></i> Product Tags</h3>
+                            <div class="copy-container">
+                                <div class="content-box tags-box" id="tagsContent"></div>
+                                <button class="copy-btn" onclick="copyToClipboard('tagsContent', 'tags')">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Footer Actions -->
+                        <div class="results-footer">
+                            <div class="footer-info">
+                                <p>All changes are autosaved. You can create a new listing or continue editing.</p>
+                            </div>
+                            <div class="footer-actions">
+                                <button class="download-btn" onclick="downloadResult()">
+                                    <i class="fas fa-download"></i>
+                                    Download
+                                </button>
+                                <button class="new-listing-btn" id="newListingBtn" onclick="createNewListing()">
+                                    <i class="fas fa-plus"></i>
+                                    Create New Listing
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-content">
+                <p>&copy; 2025 Auviel Upload Tool (Auction)</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Loading Modal -->
+    <div class="loading-modal" id="loadingModal">
+        <div class="loading-overlay"></div>
+        <div class="loading-modal-content">
+            <div class="loading-spinner"></div>
+            <h3>Creating Your Auction Listing</h3>
+            <p>Our AI is analyzing your product, researching market data, and generating optimized content with data-driven pricing...</p>
+            <div class="loading-progress">
+                <div class="progress-bar">
+                    <div class="progress-fill"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <script src="auction-script.js"></script>
+</body>
+</html>
