@@ -232,15 +232,46 @@
                         <!-- Product Description -->
                         <div class="result-group">
                             <h3><i class="fas fa-align-left"></i> Product Description</h3>
-                            <div class="copy-container">
-                                <div class="content-box description-box" id="descriptionContent"></div>
-                                <div class="description-controls">
-                                    <button class="expand-btn" id="expandBtn" onclick="toggleDescription()">
-                                        <i class="fas fa-chevron-down"></i> Show More
-                                    </button>
-                                    <button class="copy-btn" onclick="copyToClipboard('descriptionContent', 'description')">
-                                        <i class="fas fa-copy"></i>
-                                    </button>
+                            <div class="copy-container description-container">
+                                <!-- Header Row with Tabs and Controls -->
+                                <div class="description-header">
+                                    <!-- Left Half: Tabs -->
+                                    <div class="description-tabs">
+                                        <button class="desc-tab-btn active" data-desc-tab="preview" onclick="switchDescriptionTab('preview')">
+                                            <i class="fas fa-eye"></i> Preview
+                                        </button>
+                                        <button class="desc-tab-btn" data-desc-tab="code" onclick="switchDescriptionTab('code')">
+                                            <i class="fas fa-code"></i> Code
+                                        </button>
+                                    </div>
+                                    
+                                    <!-- Right Half: Controls -->
+                                    <div class="description-controls">
+                                        <button class="edit-btn" id="editDescriptionBtn" onclick="toggleDescriptionEdit()">
+                                            <i class="fas fa-edit"></i> <span id="editBtnText">Edit</span>
+                                        </button>
+                                        <button class="copy-btn" id="copyDescriptionBtn" onclick="copyDescriptionContent()">
+                                            <i class="fas fa-copy"></i> <span id="copyBtnText">Copy</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Content Area -->
+                                <div class="description-content-area">
+                                    <!-- Preview Tab Content -->
+                                    <div class="desc-tab-content active" id="descriptionPreview">
+                                        <div class="description-preview" id="descriptionPreviewContent">
+                                            <p>Product description will be generated here...</p>
+                                        </div>
+                                        <textarea class="description-textarea" id="descriptionContent" placeholder="Product description will be generated here..." readonly style="display: none;"></textarea>
+                                    </div>
+                                    
+                                    <!-- Code Tab Content -->
+                                    <div class="desc-tab-content" id="descriptionCode">
+                                        <div class="code-container">
+                                            <pre><code id="descriptionCodeContent"></code></pre>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>

@@ -93,38 +93,53 @@ class OpenAIService {
 🔹 **Sale Price:** [Discounted price for promotion, e.g., $24.99] 
 🔹 **Wholesale Price:** [Bulk purchase pricing, e.g., $19.99]
 🔹 **Historic Sales Data:** [Ecommerce market analysis including: Amazon, eBay, Shopify stores, wholesale platforms, competitor pricing, seasonal trends, conversion rates, customer reviews, market demand. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: "Amazon (Dec 2024): $25-35, eBay (Nov 2024): $20-30, Shopify stores (Oct 2024): $28-40, Wholesale platforms (Sep 2024): $15-25"]
-🔹 **Product Description:** [Write a detailed ecommerce description with these sections using ## for headings]
+🔹 **Product Description:** [Write a detailed ecommerce description in HTML format with these sections. Use <strong> tags for headings and <ul><li> tags for bullet points. NO markdown formatting - use HTML only.]
 
-## What it does / Who it's for
+<strong>What it does / Who it's for</strong>
 [2-3 sentences introducing the product and target audience]
 
-## Product Details & Specifications
+<strong>Product Details & Specifications</strong>
 [Description of what the product is, its features, materials, dimensions, specifications, and unique characteristics. Include ALL details visible in the images]
 
-## Why choose this product?
-[4-8 bullet points highlighting key value propositions, benefits, and competitive advantages]
+<strong>Why choose this product?</strong>
+<ul>
+<li><strong>Feature 1</strong>: Description of benefit</li>
+<li><strong>Feature 2</strong>: Description of benefit</li>
+<li><strong>Feature 3</strong>: Description of benefit</li>
+</ul>
 
-## What's inside / What you get
-[Detailed bullet list of ALL components, accessories, materials, ingredients, or features included]
+<strong>What's inside / What you get</strong>
+<ul>
+<li>Item 1</li>
+<li>Item 2</li>
+<li>Item 3</li>
+</ul>
 
-## How to use / Instructions
+<strong>How to use / Instructions</strong>
 [Simple, clear steps for product usage. If unknown, say "Follow included instructions or consult with a professional."]
 
-## Who should not use / Important precautions
+<strong>Who should not use / Important precautions</strong>
 [Safety block with any warnings, restrictions, age limits, or medical considerations]
 
-## Quality & Trust indicators
+<strong>Quality & Trust indicators</strong>
 [Highlight any certifications, awards, brand reputation, warranty information, or quality guarantees]
 
-## Perfect for / Ideal use cases
+<strong>Perfect for / Ideal use cases</strong>
 [Specific scenarios, situations, or people who would benefit most from this product]
 
-## Why buy from us / What makes us different
+<strong>Why buy from us / What makes us different</strong>
 [2-3 sentences about service, support, guarantees, or unique value proposition]
+
+<strong>FAQ</strong>
+<ul>
+<li><strong>Q: Question 1?</strong><br>A: Answer 1</li>
+<li><strong>Q: Question 2?</strong><br>A: Answer 2</li>
+<li><strong>Q: Question 3?</strong><br>A: Answer 3</li>
+</ul>
 
 🔹 **Product Tags:** [15-20 relevant ecommerce tags, comma-separated, focusing on product category, benefits, target audience, and SEO keywords]
 
-Write the description in clear, engaging paragraphs. Use ## for section headings. Make it informative, persuasive, and optimized for conversions.`;
+IMPORTANT: Write the description in HTML format only. Use <strong> tags for headings, <ul><li> tags for lists, and <br> tags for line breaks. Do NOT use markdown formatting like ## or **.`;
   }
 
   /**
@@ -138,29 +153,33 @@ Write the description in clear, engaging paragraphs. Use ## for section headings
 🔹 **Asking Price:** [Competitive asking price, e.g., $18,500] 
 🔹 **Trade Value:** [Trade-in value estimate, e.g., $12,000]
 🔹 **Historic Sales Data:** [Automotive market analysis including: AutoTrader, Cars.com, CarGurus, KBB, Edmunds, recent sales data, similar vehicles, condition factors, mileage impact, seasonal trends. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: "AutoTrader (Dec 2024): $14,000-18,000, Cars.com (Nov 2024): $15,500-19,000, CarGurus (Oct 2024): $13,000-17,000, KBB (Sep 2024): $15,000-20,000"]
-🔹 **Product Description:** [Write a detailed automotive description with these sections using ## for headings]
+🔹 **Product Description:** [Write a detailed automotive description in HTML format with these sections. Use <strong> tags for headings and <ul><li> tags for bullet points. NO markdown formatting - use HTML only.]
 
-## Vehicle Overview
+<strong>Vehicle Overview</strong>
 [2-3 sentences introducing the vehicle and its key features]
 
-## Vehicle Details
+<strong>Vehicle Details</strong>
 [Describe the vehicle specifications, features, condition, mileage, history]
 
-## Performance & Features
-[Highlight key performance characteristics and notable features]
+<strong>Performance & Features</strong>
+<ul>
+<li><strong>Feature 1</strong>: Description</li>
+<li><strong>Feature 2</strong>: Description</li>
+<li><strong>Feature 3</strong>: Description</li>
+</ul>
 
-## Market Analysis
+<strong>Market Analysis</strong>
 [Include pricing insights based on comparable sales, condition factors, and current market trends. Reference specific sales data when possible.]
 
-## Perfect For
+<strong>Perfect For</strong>
 [Who would want this vehicle and why]
 
-## Maintenance History
+<strong>Maintenance History</strong>
 [Any known maintenance records or service history]
 
 🔹 **Product Tags:** [15-20 relevant automotive tags, comma-separated]
 
-Write the description in clear paragraphs. Use ## for section headings. Make it informative and engaging for car buyers.`;
+IMPORTANT: Write the description in HTML format only. Use <strong> tags for headings, <ul><li> tags for lists, and <br> tags for line breaks. Do NOT use markdown formatting like ## or **.`;
   }
 
   /**
@@ -174,29 +193,29 @@ Write the description in clear paragraphs. Use ## for section headings. Make it 
 🔹 **Reserve Price:** [Fair reserve price based on market data, e.g., $25.00] 
 🔹 **Buy Now Price:** [Attractive buy-now price based on market analysis, e.g., $45.00]
 🔹 **Historic Sales Data:** [Comprehensive market research including: eBay completed listings (last 6 months), Heritage Auctions, LiveAuctioneers, Sotheby's, international auction houses, similar condition/age/rarity items, seasonal trends, market fluctuations. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: "eBay (Dec 2024): $28-45, Heritage Auctions (Nov 2024): $35-60, LiveAuctioneers (Oct 2024): $22-38, Sotheby's (Sep 2024): $40-55"]
-🔹 **Product Description:** [Write a detailed description with these sections using ## for headings]
+🔹 **Product Description:** [Write a detailed description in HTML format with these sections. Use <strong> tags for headings and <ul><li> tags for bullet points. NO markdown formatting - use HTML only.]
 
-## Introduction
+<strong>Introduction</strong>
 [2-3 sentences introducing the product]
 
-## Product Details
+<strong>Product Details</strong>
 [Describe what the product is, its features, materials, dimensions]
 
-## Historical Significance
+<strong>Historical Significance</strong>
 [Explain the historical or cultural importance]
 
-## Market Analysis
+<strong>Market Analysis</strong>
 [Include pricing insights based on comparable sales, rarity factors, and current market trends. Reference specific auction results when possible.]
 
-## Perfect For
+<strong>Perfect For</strong>
 [Who would want this item and why]
 
-## Care Instructions
+<strong>Care Instructions</strong>
 [How to maintain and preserve the item]
 
 🔹 **Product Tags:** [15-20 relevant tags, comma-separated]
 
-Write the description in clear paragraphs. Use ## for section headings. Make it informative and engaging.`;
+IMPORTANT: Write the description in HTML format only. Use <strong> tags for headings, <ul><li> tags for lists, and <br> tags for line breaks. Do NOT use markdown formatting like ## or **.`;
   }
 
   /**

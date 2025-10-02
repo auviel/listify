@@ -1,51 +1,51 @@
 // Ecommerce Processing Module
 class EcommerceProcessor {
-    constructor() {
-        this.pricingStructure = {
-            regularPrice: { label: 'Regular Price', description: 'Standard retail price' },
-            salePrice: { label: 'Sale Price', description: 'Discounted price for promotion' },
-            wholesalePrice: { label: 'Wholesale Price', description: 'Bulk purchase pricing' }
-        };
-    }
+  constructor () {
+    this.pricingStructure = {
+      regularPrice: { label: 'Regular Price', description: 'Standard retail price' },
+      salePrice: { label: 'Sale Price', description: 'Discounted price for promotion' },
+      wholesalePrice: { label: 'Wholesale Price', description: 'Bulk purchase pricing' }
+    };
+  }
 
-    // Generate ecommerce-specific pricing
-    generatePricing(productData) {
-        const basePrice = productData.estimatedValue || 50;
-        
-        return {
-            regularPrice: this.calculateRegularPrice(basePrice),
-            salePrice: this.calculateSalePrice(basePrice),
-            wholesalePrice: this.calculateWholesalePrice(basePrice)
-        };
-    }
+  // Generate ecommerce-specific pricing
+  generatePricing (productData) {
+    const basePrice = productData.estimatedValue || 50;
 
-    // Calculate regular price (base retail price)
-    calculateRegularPrice(basePrice) {
-        return Math.round(basePrice * 1.0);
-    }
+    return {
+      regularPrice: this.calculateRegularPrice(basePrice),
+      salePrice: this.calculateSalePrice(basePrice),
+      wholesalePrice: this.calculateWholesalePrice(basePrice)
+    };
+  }
 
-    // Calculate sale price (typically 15-25% discount)
-    calculateSalePrice(basePrice) {
-        return Math.round(basePrice * 0.8);
-    }
+  // Calculate regular price (base retail price)
+  calculateRegularPrice (basePrice) {
+    return Math.round(basePrice * 1.0);
+  }
 
-    // Calculate wholesale price (typically 40-60% of retail)
-    calculateWholesalePrice(basePrice) {
-        return Math.round(basePrice * 0.5);
-    }
+  // Calculate sale price (typically 15-25% discount)
+  calculateSalePrice (basePrice) {
+    return Math.round(basePrice * 0.8);
+  }
 
-    // Generate ecommerce-specific description using advanced AI prompt
-    generateDescription(productData) {
-        // This would be sent to AI with the sophisticated prompt
-        const aiPrompt = this.buildAIPrompt(productData);
-        
-        // For now, return a structured description that matches the AI prompt format
-        return this.generateStructuredDescription(productData);
-    }
+  // Calculate wholesale price (typically 40-60% of retail)
+  calculateWholesalePrice (basePrice) {
+    return Math.round(basePrice * 0.5);
+  }
 
-    // Build the AI prompt for ecommerce content generation
-    buildAIPrompt(productData) {
-        return `You are a senior e-commerce SEO copywriter and CRO specialist. Write high-converting product content for an online store.
+  // Generate ecommerce-specific description using advanced AI prompt
+  generateDescription (productData) {
+    // This would be sent to AI with the sophisticated prompt
+    this.buildAIPrompt(productData);
+
+    // For now, return a structured description that matches the AI prompt format
+    return this.generateStructuredDescription(productData);
+  }
+
+  // Build the AI prompt for ecommerce content generation
+  buildAIPrompt (productData) {
+    return `You are a senior e-commerce SEO copywriter and CRO specialist. Write high-converting product content for an online store.
 
 INPUT (JSON):
 {
@@ -75,7 +75,7 @@ TASKS:
    - **Who should not use / precautions** (short safety block).
    - **What you get** (format/pack size, count, contents).
    - **FAQ** (3–5 Q&As based on likely buyer questions).
-   Style: informative, trustworthy, skimmable; avoid purple prose; no unverifiable medical claims; include a brief healthcare disclaimer for wellness products.
+   Style: informative, trustworthy, skimmable; avoid purple prose; no unverifiable medical claims.
 3) Generate **TAGS** (12–20, lowercase, comma-free strings) mixing short- and long-tail keywords. Include category, audience, use cases, and ingredient terms.
 4) Provide **Meta title** (≤ 60 chars) and **Meta description** (≤ 155 chars) optimized for CTR.
 5) Provide a **URL slug** (kebab-case).
@@ -102,53 +102,53 @@ IMPORTANT RULES:
 }
 
 Now produce the content.`;
-    }
+  }
 
-    // Generate structured description for ecommerce
-    generateStructuredDescription(productData) {
-        const title = productData.title || 'Premium Product';
-        const category = productData.category || 'product';
-        const brand = productData.brand || 'Brand';
-        
-        return `# ${title}
+  // Generate structured description for ecommerce
+  generateStructuredDescription (productData) {
+    const title = productData.title || 'Premium Product';
+    const category = productData.category || 'product';
+    const brand = productData.brand || 'Brand';
 
-## What it does / Who it's for
+    return `<strong>${title}</strong>
+
+<strong>What it does / Who it's for</strong>
 This ${category} delivers exceptional performance and reliability for ${productData.audience || 'everyday use'}. Perfect for ${productData.useCase || 'professional and personal applications'}.
 
-## Why choose ${brand} ${title}?
-• **Premium Quality**: Built with high-grade materials for lasting performance
-• **Proven Results**: Trusted by thousands of satisfied customers
-• **Easy to Use**: Simple setup and operation for immediate results
-• **Excellent Value**: Competitive pricing with superior quality
-• **Reliable Support**: Comprehensive customer service and warranty
-• **Versatile Design**: Suitable for multiple applications and environments
+<strong>Why choose ${brand} ${title}?</strong>
+• <strong>Premium Quality</strong>: Built with high-grade materials for lasting performance
+• <strong>Proven Results</strong>: Trusted by thousands of satisfied customers
+• <strong>Easy to Use</strong>: Simple setup and operation for immediate results
+• <strong>Excellent Value</strong>: Competitive pricing with superior quality
+• <strong>Reliable Support</strong>: Comprehensive customer service and warranty
+• <strong>Versatile Design</strong>: Suitable for multiple applications and environments
 
-## What's inside
+<strong>What's inside</strong>
 • ${productData.ingredients || 'Premium materials and components'}
 • ${productData.features || 'Advanced features and functionality'}
 • ${productData.accessories || 'All necessary accessories included'}
 
-## How to use
+<strong>How to use</strong>
 1. Unbox and inspect all components
 2. Follow the included setup instructions
 3. Configure according to your specific needs
 4. Test functionality before full deployment
 5. Contact support if you need assistance
 
-## Who should not use / precautions
+<strong>Who should not use / precautions</strong>
 • Not suitable for children under 12 without adult supervision
 • Avoid exposure to extreme temperatures
 • Keep away from moisture and direct sunlight
 • Read all safety instructions before use
 
-## What you get
+<strong>What you get</strong>
 • 1x ${title}
 • User manual and setup guide
 • ${productData.warranty || '30-day satisfaction guarantee'}
 • Customer support access
 • ${productData.bonus || 'Bonus accessories included'}
 
-## FAQ
+<strong>FAQ</strong>
 
 **Q: What's the warranty period?**
 A: We offer a ${productData.warranty || '30-day'} satisfaction guarantee with full support.
@@ -163,30 +163,27 @@ A: We offer a hassle-free return policy within the warranty period.
 A: Yes, we have wholesale pricing available for bulk orders.
 
 **Q: How fast is shipping?**
-A: Standard shipping is 3-5 business days, with expedited options available.
+A: Standard shipping is 3-5 business days, with expedited options available.`;
+  }
 
----
-*This product is designed for general use. Please read all instructions and safety guidelines before use.*`;
-    }
+  // Generate ecommerce-specific tags with SEO focus
+  generateTags (productData) {
+    const baseTags = ['ecommerce', 'retail', 'online shopping', 'wholesale', 'premium quality'];
+    const categoryTags = productData.category ? [productData.category.toLowerCase(), `${productData.category.toLowerCase()} products`] : [];
+    const brandTags = productData.brand ? [productData.brand.toLowerCase(), `${productData.brand.toLowerCase()} products`] : [];
+    const audienceTags = productData.audience ? [productData.audience.toLowerCase(), `${productData.audience.toLowerCase()} products`] : [];
+    const featureTags = ['professional grade', 'commercial use', 'bulk pricing', 'wholesale discount', 'premium materials'];
+    const seoTags = ['buy online', 'shop now', 'best price', 'free shipping', 'warranty included'];
 
-    // Generate ecommerce-specific tags with SEO focus
-    generateTags(productData) {
-        const baseTags = ['ecommerce', 'retail', 'online shopping', 'wholesale', 'premium quality'];
-        const categoryTags = productData.category ? [productData.category.toLowerCase(), `${productData.category.toLowerCase()} products`] : [];
-        const brandTags = productData.brand ? [productData.brand.toLowerCase(), `${productData.brand.toLowerCase()} products`] : [];
-        const audienceTags = productData.audience ? [productData.audience.toLowerCase(), `${productData.audience.toLowerCase()} products`] : [];
-        const featureTags = ['professional grade', 'commercial use', 'bulk pricing', 'wholesale discount', 'premium materials'];
-        const seoTags = ['buy online', 'shop now', 'best price', 'free shipping', 'warranty included'];
-        
-        return [...baseTags, ...categoryTags, ...brandTags, ...audienceTags, ...featureTags, ...seoTags];
-    }
+    return [...baseTags, ...categoryTags, ...brandTags, ...audienceTags, ...featureTags, ...seoTags];
+  }
 
-    // Generate ecommerce-specific historic data with SEO insights
-    generateHistoricData(productData) {
-        const category = productData.category || 'similar products';
-        const basePrice = productData.estimatedValue || 50;
-        
-        return `**Ecommerce Market Analysis for ${category}:**
+  // Generate ecommerce-specific historic data with SEO insights
+  generateHistoricData (productData) {
+    const category = productData.category || 'similar products';
+    const basePrice = productData.estimatedValue || 50;
+
+    return `**Ecommerce Market Analysis for ${category}:**
 
 **Sales Performance & SEO Metrics:**
 • Average retail price: $${Math.round(basePrice * 1.0)} - $${Math.round(basePrice * 1.3)}
@@ -223,62 +220,61 @@ A: Standard shipping is 3-5 business days, with expedited options available.
 • Lifetime value: $180
 • Cart abandonment rate: 68% (industry: 70%)
 • Email marketing ROI: 4,200% (welcome series converts 15%)`;
+  }
+
+  // Update UI for ecommerce mode
+  updateUI () {
+    // Hide auction pricing cards
+    const auctionCards = ['startingBidCard', 'reservePriceCard', 'buyNowPriceCard'];
+    auctionCards.forEach(cardId => {
+      const card = document.getElementById(cardId);
+      if (card) card.style.display = 'none';
+    });
+
+    // Show ecommerce pricing cards
+    const ecommerceCards = ['regularPriceCard', 'salePriceCard', 'wholesalePriceCard'];
+    ecommerceCards.forEach(cardId => {
+      const card = document.getElementById(cardId);
+      if (card) card.style.display = 'block';
+    });
+  }
+
+  // Populate ecommerce results in UI
+  populateResults (sections) {
+    // Regular Price - Store as CAD price, let currency system handle display
+    const regularPriceElement = document.getElementById('regularPriceContent');
+    if (regularPriceElement) {
+      const price = parseFloat(sections.regularPrice?.replace(/[$,]/g, '') || '29.99');
+      regularPriceElement.textContent = `$${price.toFixed(2)}`; // Store as CAD
+      regularPriceElement.setAttribute('data-cad-price', price); // Store raw CAD value
+    } else {
+      // eslint-disable-next-line no-console
+      console.error('regularPriceContent element not found');
     }
 
-    // Update UI for ecommerce mode
-    updateUI() {
-        // Hide auction pricing cards
-        const auctionCards = ['startingBidCard', 'reservePriceCard', 'buyNowPriceCard'];
-        auctionCards.forEach(cardId => {
-            const card = document.getElementById(cardId);
-            if (card) card.style.display = 'none';
-        });
-        
-        // Show ecommerce pricing cards
-        const ecommerceCards = ['regularPriceCard', 'salePriceCard', 'wholesalePriceCard'];
-        ecommerceCards.forEach(cardId => {
-            const card = document.getElementById(cardId);
-            if (card) card.style.display = 'block';
-        });
+    // Sale Price - Store as CAD price, let currency system handle display
+    const salePriceElement = document.getElementById('salePriceContent');
+    if (salePriceElement) {
+      const price = parseFloat(sections.salePrice?.replace(/[$,]/g, '') || '24.99');
+      salePriceElement.textContent = `$${price.toFixed(2)}`; // Store as CAD
+      salePriceElement.setAttribute('data-cad-price', price); // Store raw CAD value
     }
 
-    // Populate ecommerce results in UI
-    populateResults(sections) {
-        
-        // Regular Price - Store as CAD price, let currency system handle display
-        const regularPriceElement = document.getElementById('regularPriceContent');
-        if (regularPriceElement) {
-            const price = parseFloat(sections.regularPrice?.replace(/[$,]/g, '') || '29.99');
-            regularPriceElement.textContent = `$${price.toFixed(2)}`; // Store as CAD
-            regularPriceElement.setAttribute('data-cad-price', price); // Store raw CAD value
-        } else {
-            console.error('regularPriceContent element not found');
-        }
-        
-        // Sale Price - Store as CAD price, let currency system handle display
-        const salePriceElement = document.getElementById('salePriceContent');
-        if (salePriceElement) {
-            const price = parseFloat(sections.salePrice?.replace(/[$,]/g, '') || '24.99');
-            salePriceElement.textContent = `$${price.toFixed(2)}`; // Store as CAD
-            salePriceElement.setAttribute('data-cad-price', price); // Store raw CAD value
-        }
-        
-        // Wholesale Price - Store as CAD price, let currency system handle display
-        const wholesalePriceElement = document.getElementById('wholesalePriceContent');
-        if (wholesalePriceElement) {
-            const price = parseFloat(sections.wholesalePrice?.replace(/[$,]/g, '') || '19.99');
-            wholesalePriceElement.textContent = `$${price.toFixed(2)}`; // Store as CAD
-            wholesalePriceElement.setAttribute('data-cad-price', price); // Store raw CAD value
-        }
+    // Wholesale Price - Store as CAD price, let currency system handle display
+    const wholesalePriceElement = document.getElementById('wholesalePriceContent');
+    if (wholesalePriceElement) {
+      const price = parseFloat(sections.wholesalePrice?.replace(/[$,]/g, '') || '19.99');
+      wholesalePriceElement.textContent = `$${price.toFixed(2)}`; // Store as CAD
+      wholesalePriceElement.setAttribute('data-cad-price', price); // Store raw CAD value
     }
+  }
 
-    // Get ecommerce-specific download content
-    getDownloadContent() {
-        return `Regular Price: ${document.getElementById('regularPriceContent')?.textContent || 'N/A'}
+  // Get ecommerce-specific download content
+  getDownloadContent () {
+    return `Regular Price: ${document.getElementById('regularPriceContent')?.textContent || 'N/A'}
 Sale Price: ${document.getElementById('salePriceContent')?.textContent || 'N/A'}
 Wholesale Price: ${document.getElementById('wholesalePriceContent')?.textContent || 'N/A'}`;
-    }
-
+  }
 }
 
 // Export for use in main script

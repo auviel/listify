@@ -13,6 +13,187 @@ let auctionProcessor;
 let ecommerceProcessor;
 let autosProcessor;
 
+// Utility function to convert markdown to HTML
+function convertMarkdownToHTML (text) {
+  if (!text) return '';
+  let html = text;
+
+  // Check if the text already contains HTML tags
+  const hasHTMLTags = /<[^>]+>/.test(html);
+
+  if (hasHTMLTags) {
+    // Text already contains HTML, clean up nested lists and formatting
+
+    // Step 1: Fix the specific problematic pattern with nested ul/li
+    // Pattern: <ul><li style='list-style-type: none;'><ul><li>content</li></ul></li></ul>
+    // Should become: <ul><li>content</li></ul>
+    html = html.replace(
+      /<ul[^>]*>\s*<li[^>]*style='list-style-type:\s*none;'[^>]*>\s*<ul[^>]*>\s*<li[^>]*>(.*?)<\/li>\s*<\/ul>\s*<\/li>\s*<\/ul>/g,
+      '<ul><li>$1</li></ul>'
+    );
+
+    // Step 2: Fix general nested ul/li patterns
+    html = html.replace(
+      /<ul[^>]*>\s*<li[^>]*>\s*<ul[^>]*>\s*<li[^>]*>(.*?)<\/li>\s*<\/ul>\s*<\/li>\s*<\/ul>/g,
+      '<ul><li>$1</li></ul>'
+    );
+
+    // Step 3: Remove empty list items and clean up spacing
+    html = html.replace(/<li[^>]*>\s*&nbsp;\s*<\/li>/g, '');
+    html = html.replace(/<li[^>]*>\s*<ul[^>]*>\s*<\/ul>\s*<\/li>/g, '');
+    html = html.replace(/<li[^>]*>\s*<\/li>/g, '');
+
+    // Step 4: Clean up extra spacing and line breaks
+    html = html.replace(/&nbsp;\s*/g, '');
+
+    // Fix <br> tags inside <ul> elements - remove them
+    html = html.replace(/<ul[^>]*>(\s*<br>\s*)*/g, '<ul>');
+    html = html.replace(/(\s*<br>\s*)*<\/ul>/g, '</ul>');
+    html = html.replace(/<li[^>]*>(\s*<br>\s*)*/g, '<li>');
+    html = html.replace(/(\s*<br>\s*)*<\/li>/g, '</li>');
+
+    // Clean up other <br> tags
+    html = html.replace(/\s*<br>\s*/g, '<br>');
+    html = html.replace(/<br>\s*<br>/g, '<br><br>');
+
+    // Step 5: Remove empty paragraphs and clean up structure
+    html = html.replace(/<p>\s*<\/p>/g, '');
+
+    // Step 6: Final cleanup - remove any remaining problematic patterns
+    html = html.replace(/<ul[^>]*>\s*<li[^>]*>\s*<ul[^>]*>/g, '<ul>');
+    html = html.replace(/<\/ul>\s*<\/li>\s*<\/ul>/g, '</ul>');
+
+    // Step 7: Clean up any remaining malformed list structures
+    html = html.replace(/<ul[^>]*>\s*<\/ul>/g, '');
+    html = html.replace(/<li[^>]*>\s*<ul[^>]*>/g, '<li>');
+    html = html.replace(/<\/ul>\s*<\/li>/g, '</li>');
+
+    // Step 8: Fix FAQ section structure
+    // Handle FAQ Q&A pairs that are wrapped in separate ul elements
+    html = html.replace(
+      /<strong>FAQ<\/strong><br><ul><br><li><strong>Q: ([^<]+)<\/strong><\/li><br><\/ul><br>\s*A: ([^<]+)<br>/g,
+      '<strong>FAQ</strong><br><ul><li><strong>Q: $1</strong><br>A: $2</li></ul>'
+    );
+
+    // Fix remaining FAQ patterns
+    html = html.replace(
+      /<ul><br><li><strong>Q: ([^<]+)<\/strong><\/li><br><\/ul><br>\s*A: ([^<]+)<br>/g,
+      '<li><strong>Q: $1</strong><br>A: $2</li>'
+    );
+
+    // Step 9: Group consecutive list items into single lists
+    // First, let's identify and group consecutive <ul><li>...</li></ul> patterns
+    const lines = html.split('\n');
+    const processedLines = [];
+    let inListGroup = false;
+    let listItems = [];
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+
+      // Check if this line is a single-item list
+      if (line.match(/<ul[^>]*><li[^>]*>.*<\/li><\/ul>/)) {
+        if (!inListGroup) {
+          inListGroup = true;
+          listItems = [];
+        }
+        // Extract the list item content
+        const match = line.match(/<ul[^>]*><li[^>]*>(.*)<\/li><\/ul>/);
+        if (match) {
+          listItems.push(match[1]);
+        }
+      } else {
+        // If we were in a list group, close it
+        if (inListGroup) {
+          if (listItems.length > 0) {
+            processedLines.push('<ul>');
+            listItems.forEach((item) => {
+              processedLines.push(`<li>${item}</li>`);
+            });
+            processedLines.push('</ul>');
+          }
+          inListGroup = false;
+          listItems = [];
+        }
+        processedLines.push(line);
+      }
+    }
+
+    // Close any remaining list group
+    if (inListGroup && listItems.length > 0) {
+      processedLines.push('<ul>');
+      listItems.forEach((item) => {
+        processedLines.push(`<li>${item}</li>`);
+      });
+      processedLines.push('</ul>');
+    }
+
+    html = processedLines.join('\n');
+
+    return html;
+  }
+
+  // Convert markdown to HTML for plain text
+  // Convert headers
+  html = html.replace(/^# (.*$)/gim, '<strong>$1</strong>');
+  html = html.replace(/^## (.*$)/gim, '<strong>$1</strong>');
+  html = html.replace(/^### (.*$)/gim, '<strong>$1</strong>');
+  html = html.replace(/^#### (.*$)/gim, '<strong>$1</strong>');
+
+  // Convert bold text
+  html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+  // Convert bullet points to HTML lists
+  const lines = html.split('\n');
+  const processedLines = [];
+  let inList = false;
+  let listItems = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    // Check if this line is a bullet point
+    if (line.match(/^[-*] /)) {
+      if (!inList) {
+        inList = true;
+        listItems = [];
+      }
+      // Remove the bullet and add to list items
+      const listItem = line.replace(/^[-*] /, '').trim();
+      listItems.push(listItem);
+    } else {
+      // If we were in a list, close it
+      if (inList) {
+        processedLines.push('<ul>');
+        listItems.forEach((item) => {
+          processedLines.push(`<li>${item}</li>`);
+        });
+        processedLines.push('</ul>');
+        inList = false;
+        listItems = [];
+      }
+      processedLines.push(line);
+    }
+  }
+
+  // Close any remaining list
+  if (inList) {
+    processedLines.push('<ul>');
+    listItems.forEach((item) => {
+      processedLines.push(`<li>${item}</li>`);
+    });
+    processedLines.push('</ul>');
+  }
+
+  html = processedLines.join('\n');
+
+  // Convert line breaks
+  html = html.replace(/\n\n/g, '<br><br>');
+  html = html.replace(/\n/g, '<br>');
+
+  return html;
+}
+
 // DOM elements
 const uploadArea = document.getElementById('uploadArea');
 const fileInput = document.getElementById('fileInput');
@@ -23,821 +204,982 @@ const loadingState = document.getElementById('loadingState');
 const resultsContent = document.getElementById('resultsContent');
 
 // Initialize the application
-document.addEventListener('DOMContentLoaded', async function() {
-    await initializeServices();
-    initializeProcessors();
-    initializeEventListeners();
-    initializeTheme();
+document.addEventListener('DOMContentLoaded', async function () {
+  await initializeServices();
+  initializeProcessors();
+  initializeEventListeners();
+  initializeTheme();
 });
 
 // Initialize services
-async function initializeServices() {
-    apiService = new ApiService();
-    currencyService = new CurrencyService();
-    await currencyService.initialize();
+async function initializeServices () {
+  apiService = new ApiService();
+  currencyService = new CurrencyService();
+  await currencyService.initialize();
 }
 
 // Initialize processing modules
-function initializeProcessors() {
-    auctionProcessor = new AuctionProcessor();
-    ecommerceProcessor = new EcommerceProcessor();
-    autosProcessor = new AutosProcessor();
+function initializeProcessors () {
+  auctionProcessor = new AuctionProcessor();
+  ecommerceProcessor = new EcommerceProcessor();
+  autosProcessor = new AutosProcessor();
 }
 
 // Initialize event listeners
-function initializeEventListeners() {
-    
-    // File input change
-    if (fileInput) {
-        fileInput.addEventListener('change', handleFileSelect);
-    } else {
-        console.error('File input element not found!');
-    }
-    
-    // Drag and drop events
-    if (uploadArea) {
-        uploadArea.addEventListener('dragover', handleDragOver);
-        uploadArea.addEventListener('dragleave', handleDragLeave);
-        uploadArea.addEventListener('drop', handleDrop);
-    }
-    
-    // Paste functionality
-    document.addEventListener('paste', handlePaste);
-    
-    // Generate button
-    if (generateBtn) {
-        generateBtn.addEventListener('click', generateListing);
-    }
-    
-    // Theme toggle
-    const themeToggle = document.getElementById('themeToggle');
-    if (themeToggle) {
-        themeToggle.addEventListener('click', toggleTheme);
-    }
-    
-    // Currency selector
-    const currencySelect = document.getElementById('currencySelect');
-    if (currencySelect) {
-        // Set the saved currency value
-        currencySelect.value = currentCurrency;
-        
-        currencySelect.addEventListener('change', handleCurrencyChange);
-        // Add refresh rates on double-click
-        currencySelect.addEventListener('dblclick', refreshRates);
-    }
-    
-    // Rate status indicator
-    const rateStatus = document.getElementById('rateStatus');
-    if (rateStatus) {
-        rateStatus.addEventListener('click', refreshRates);
-    }
+function initializeEventListeners () {
+  // File input change
+  if (fileInput) {
+    fileInput.addEventListener('change', handleFileSelect);
+  } else {
+    console.error('File input element not found!');
+  }
+
+  // Drag and drop events
+  if (uploadArea) {
+    uploadArea.addEventListener('dragover', handleDragOver);
+    uploadArea.addEventListener('dragleave', handleDragLeave);
+    uploadArea.addEventListener('drop', handleDrop);
+  }
+
+  // Paste functionality
+  document.addEventListener('paste', handlePaste);
+
+  // Generate button
+  if (generateBtn) {
+    generateBtn.addEventListener('click', generateListing);
+  }
+
+  // Theme toggle
+  const themeToggle = document.getElementById('themeToggle');
+  if (themeToggle) {
+    themeToggle.addEventListener('click', toggleTheme);
+  }
+
+  // Currency selector
+  const currencySelect = document.getElementById('currencySelect');
+  if (currencySelect) {
+    // Set the saved currency value
+    currencySelect.value = currentCurrency;
+
+    currencySelect.addEventListener('change', handleCurrencyChange);
+    // Add refresh rates on double-click
+    currencySelect.addEventListener('dblclick', refreshRates);
+  }
+
+  // Rate status indicator
+  const rateStatus = document.getElementById('rateStatus');
+  if (rateStatus) {
+    rateStatus.addEventListener('click', refreshRates);
+  }
 }
 
 // Handle upload click
-function handleUploadClick(event) {
-    // Prevent event bubbling if clicking on the button
-    if (event.target.closest('.modern-upload-btn') || event.target.closest('.upload-btn')) {
-        event.stopPropagation();
-    }
-    
-    // Show visual feedback
+function handleUploadClick (event) {
+  // Prevent event bubbling if clicking on the button
+  if (
+    event.target.closest('.modern-upload-btn') ||
+    event.target.closest('.upload-btn')
+  ) {
+    event.stopPropagation();
+  }
+
+  // Show visual feedback
+  if (uploadArea) {
+    uploadArea.classList.add('clicking');
+  }
+
+  // Trigger file input
+  if (fileInput) {
+    fileInput.click();
+  } else {
+    console.error('File input element not found');
+    showToast('Upload functionality not available', 'error');
+  }
+
+  // Remove visual feedback after a short delay
+  setTimeout(() => {
     if (uploadArea) {
-        uploadArea.classList.add('clicking');
+      uploadArea.classList.remove('clicking');
     }
-    
-    // Trigger file input
-    if (fileInput) {
-        fileInput.click();
-    } else {
-        console.error('File input element not found');
-        showToast('Upload functionality not available', 'error');
-    }
-    
-    // Remove visual feedback after a short delay
-    setTimeout(() => {
-        if (uploadArea) {
-            uploadArea.classList.remove('clicking');
-        }
-    }, 200);
+  }, 200);
 }
 
 // Handle file selection
-function handleFileSelect(event) {
-    const files = Array.from(event.target.files);
-    if (files.length > 0) {
-        processFiles(files);
-    }
+function handleFileSelect (event) {
+  const files = Array.from(event.target.files);
+  if (files.length > 0) {
+    processFiles(files);
+  }
 }
 
-
-
 // Handle paste events
-function handlePaste(event) {
-    const items = Array.from(event.clipboardData.items);
-    const imageItems = items.filter(item => item.type.startsWith('image/'));
-    
-    if (imageItems.length > 0) {
-        event.preventDefault();
-        
-        // Show paste feedback
-        uploadArea.classList.add('paste-active');
-        
-        imageItems.forEach(item => {
-            const file = item.getAsFile();
-            if (file) {
-                processFiles([file]);
-            }
-        });
-        
-        showToast('Image pasted successfully!', 'success');
-        
-        // Remove paste feedback after a short delay
-        setTimeout(() => {
-            uploadArea.classList.remove('paste-active');
-        }, 1000);
-    }
+function handlePaste (event) {
+  const items = Array.from(event.clipboardData.items);
+  const imageItems = items.filter((item) => item.type.startsWith('image/'));
+
+  if (imageItems.length > 0) {
+    event.preventDefault();
+
+    // Show paste feedback
+    uploadArea.classList.add('paste-active');
+
+    imageItems.forEach((item) => {
+      const file = item.getAsFile();
+      if (file) {
+        processFiles([file]);
+      }
+    });
+
+    showToast('Image pasted successfully!', 'success');
+
+    // Remove paste feedback after a short delay
+    setTimeout(() => {
+      uploadArea.classList.remove('paste-active');
+    }, 1000);
+  }
 }
 
 // Handle drag over
-function handleDragOver(event) {
-    event.preventDefault();
-    if (uploadArea) {
-        uploadArea.classList.add('dragover');
-    }
+function handleDragOver (event) {
+  event.preventDefault();
+  if (uploadArea) {
+    uploadArea.classList.add('dragover');
+  }
 }
 
 // Handle drag leave
-function handleDragLeave(event) {
-    event.preventDefault();
-    if (uploadArea) {
-        uploadArea.classList.remove('dragover');
-    }
+function handleDragLeave (event) {
+  event.preventDefault();
+  if (uploadArea) {
+    uploadArea.classList.remove('dragover');
+  }
 }
 
 // Handle drop
 function handleDrop(event) {
-    event.preventDefault();
-    if (uploadArea) {
-        uploadArea.classList.remove('dragover');
-    }
-    
-    const files = Array.from(event.dataTransfer.files);
-    processFiles(files);
+  event.preventDefault();
+  if (uploadArea) {
+    uploadArea.classList.remove('dragover');
+  }
+
+  const files = Array.from(event.dataTransfer.files);
+  processFiles(files);
 }
 
 // Process uploaded files
 async function processFiles(files) {
-    const imageFiles = files.filter(file => 
-        file.type.startsWith('image/') || 
-        file.name.toLowerCase().endsWith('.heic') || 
+  const imageFiles = files.filter(
+    (file) =>
+      file.type.startsWith('image/') ||
+      file.name.toLowerCase().endsWith('.heic') ||
+      file.name.toLowerCase().endsWith('.heif')
+  );
+
+  if (imageFiles.length === 0) {
+    showToast('Please select image files only', 'error');
+    return;
+  }
+
+  for (const file of imageFiles) {
+    const maxImages = window.APP_CONFIG?.maxImages || 10;
+    if (uploadedImages.length >= maxImages) {
+      showToast(`Maximum ${maxImages} images allowed`, 'warning');
+      return;
+    }
+
+    try {
+      let processedFile = file;
+
+      // Check if file is HEIC/HEIF and convert it
+      if (
+        file.name.toLowerCase().endsWith('.heic') ||
         file.name.toLowerCase().endsWith('.heif')
-    );
-    
-    
-    if (imageFiles.length === 0) {
-        showToast('Please select image files only', 'error');
-        return;
-    }
-    
-    for (const file of imageFiles) {
-        const maxImages = window.APP_CONFIG?.maxImages || 10;
-        if (uploadedImages.length >= maxImages) {
-            showToast(`Maximum ${maxImages} images allowed`, 'warning');
-            return;
+      ) {
+        // Double-check file type to avoid processing non-HEIC files
+        if (
+          file.type === 'image/heic' ||
+          file.type === 'image/heif' ||
+          file.name.toLowerCase().endsWith('.heic') ||
+          file.name.toLowerCase().endsWith('.heif')
+        ) {
+          showToast('Converting HEIC image...', 'info');
+          try {
+            processedFile = await convertHeicToJpeg(file);
+            showToast('HEIC conversion completed!', 'success');
+          } catch (conversionError) {
+            console.error('HEIC conversion failed:', conversionError);
+            showToast(
+              'HEIC conversion failed. Using original file.',
+              'warning'
+            );
+            processedFile = file; // Use original file if conversion fails
+          }
         }
-        
-        try {
-            let processedFile = file;
-            
-            
-            // Check if file is HEIC/HEIF and convert it
-            if (file.name.toLowerCase().endsWith('.heic') || file.name.toLowerCase().endsWith('.heif')) {
-                // Double-check file type to avoid processing non-HEIC files
-                if (file.type === 'image/heic' || file.type === 'image/heif' || 
-                    file.name.toLowerCase().endsWith('.heic') || file.name.toLowerCase().endsWith('.heif')) {
-                    showToast('Converting HEIC image...', 'info');
-                    try {
-                        processedFile = await convertHeicToJpeg(file);
-                        showToast('HEIC conversion completed!', 'success');
-                    } catch (conversionError) {
-                        console.error('HEIC conversion failed:', conversionError);
-                        showToast('HEIC conversion failed. Using original file.', 'warning');
-                        processedFile = file; // Use original file if conversion fails
-                    }
-                }
-            } else {
-            }
-            
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const imageData = {
-                    file: processedFile,
-                    dataUrl: e.target.result,
-                    id: Date.now() + Math.random(),
-                    originalName: file.name
-                };
-                
-                uploadedImages.push(imageData);
-                displayImagePreview(imageData);
-                updateGenerateButton();
-            };
-            reader.readAsDataURL(processedFile);
-            
-        } catch (error) {
-            console.error('Error processing file:', error);
-            showToast(`Error processing ${file.name}: ${error.message}`, 'error');
-        }
+      } else {
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const imageData = {
+          file: processedFile,
+          dataUrl: e.target.result,
+          id: Date.now() + Math.random(),
+          originalName: file.name,
+        };
+
+        uploadedImages.push(imageData);
+        displayImagePreview(imageData);
+        updateGenerateButton();
+      };
+      reader.readAsDataURL(processedFile);
+    } catch (error) {
+      console.error('Error processing file:', error);
+      showToast(`Error processing ${file.name}: ${error.message}`, 'error');
     }
+  }
 }
 
 // Display image preview
 function displayImagePreview(imageData) {
-    if (!imagePreview) {
-        console.error('Image preview element not found!');
-        return;
-    }
-    
-    const previewItem = document.createElement('div');
-    previewItem.className = 'preview-item';
-    previewItem.dataset.id = imageData.id;
-    
-    previewItem.innerHTML = `
-        <img src="${imageData.dataUrl}" alt="Product image">
-        <button class="remove-btn" onclick="removeImage('${imageData.id}')">
-            <i class="fas fa-times"></i>
+  if (!imagePreview) {
+    console.error('Image preview element not found!');
+    return;
+  }
+
+  const previewItem = document.createElement('div');
+  previewItem.className = 'preview-item';
+  previewItem.dataset.id = imageData.id;
+
+  previewItem.innerHTML = `
+        <img src='${imageData.dataUrl}' alt='Product image'>
+        <button class='remove-btn' onclick='removeImage('${imageData.id}')'>
+            <i class='fas fa-times'></i>
         </button>
     `;
-    
-    imagePreview.appendChild(previewItem);
-    
-    // Show the image preview section when first image is added
-    const imagePreviewSection = document.getElementById('imagePreviewSection');
-    if (imagePreviewSection) {
-        imagePreviewSection.style.display = 'block';
-    }
+
+  imagePreview.appendChild(previewItem);
+
+  // Show the image preview section when first image is added
+  const imagePreviewSection = document.getElementById('imagePreviewSection');
+  if (imagePreviewSection) {
+    imagePreviewSection.style.display = 'block';
+  }
 }
 
 // Remove image
 function removeImage(imageId) {
-    uploadedImages = uploadedImages.filter(img => img.id !== imageId);
-    const previewItem = document.querySelector(`[data-id="${imageId}"]`);
-    if (previewItem) {
-        previewItem.remove();
+  uploadedImages = uploadedImages.filter((img) => img.id !== imageId);
+  const previewItem = document.querySelector(`[data-id='${imageId}']`);
+  if (previewItem) {
+    previewItem.remove();
+  }
+
+  // Hide the image preview section if no images remain
+  if (uploadedImages.length === 0) {
+    const imagePreviewSection = document.getElementById('imagePreviewSection');
+    if (imagePreviewSection) {
+      imagePreviewSection.style.display = 'none';
     }
-    
-    // Hide the image preview section if no images remain
-    if (uploadedImages.length === 0) {
-        const imagePreviewSection = document.getElementById('imagePreviewSection');
-        if (imagePreviewSection) {
-            imagePreviewSection.style.display = 'none';
-        }
-    }
-    
-    updateGenerateButton();
+  }
+
+  updateGenerateButton();
 }
 
 // Update generate button state
 function updateGenerateButton() {
-    if (generateBtn) {
-        generateBtn.disabled = uploadedImages.length === 0;
-    }
+  if (generateBtn) {
+    generateBtn.disabled = uploadedImages.length === 0;
+  }
 }
 
 // Generate listing with retry mechanism
 async function generateListing(retryCount = 0) {
-    
-    if (uploadedImages.length === 0) {
-        showToast('Please upload at least one image', 'error');
-        return;
-    }
-    
-    // Prevent multiple simultaneous requests
-    if (generateBtn && generateBtn.disabled) {
-        return;
-    }
-    
-    const maxRetries = 2;
-    const retryDelay = 2000; // 2 seconds
-    
-    // Show loading modal
-    const loadingModal = document.getElementById('loadingModal');
-    if (loadingModal) {
-        loadingModal.style.display = 'flex';
-        // Prevent body scroll when modal is open
-        document.body.style.overflow = 'hidden';
-        
-        // Update loading message for better UX
-        const loadingText = loadingModal.querySelector('p');
-        if (loadingText) {
-            const imageCount = uploadedImages.length;
-            const imageText = imageCount === 1 ? 'image' : 'images';
-            const retryText = retryCount > 0 ? ` (retry ${retryCount}/${maxRetries})` : '';
-            loadingText.textContent = `Analyzing your ${imageCount} product ${imageText}...${retryText}`;
-        }
-        
-        // Start progress indicator
-        startProgressIndicator();
-    } else {
-        console.error('Loading modal not found!');
-    }
-    
-    try {
-        // Debug: Log current tab and image data
-        console.log('Current tab:', currentTab);
-        console.log('Uploaded images:', uploadedImages.length);
-        console.log('Image files:', uploadedImages.map(img => ({ name: img.originalName, size: img.file.size, type: img.file.type })));
-        
-        // Create FormData for file upload
-        const formData = apiService.createFormData(uploadedImages.map(img => img.file), currentTab);
-        
-        // Debug: Log FormData contents
-        console.log('FormData businessType:', formData.get('businessType'));
-        console.log('FormData images count:', formData.getAll('images').length);
-        console.log('FormData aiPrompt:', formData.get('aiPrompt'));
-        
-        // Get processor-specific AI prompt
-        let aiPrompt = '';
-        if (currentTab === 'auction') {
-            aiPrompt = auctionProcessor.buildAIPrompt ? auctionProcessor.buildAIPrompt({}) : 'Generate auction listing content';
-        } else if (currentTab === 'ecommerce') {
-            aiPrompt = ecommerceProcessor.buildAIPrompt ? ecommerceProcessor.buildAIPrompt({}) : 'Generate ecommerce listing content';
-        } else if (currentTab === 'autos') {
-            aiPrompt = autosProcessor.buildAIPrompt ? autosProcessor.buildAIPrompt({}) : 'Generate automotive listing content';
-        }
-        
-        if (aiPrompt) {
-            formData.append('aiPrompt', aiPrompt);
-        }
-        
-        console.log('Final aiPrompt:', aiPrompt);
-        
-        // Call backend API using service
-        const result = await apiService.generateListing(formData);
-        
-        if (result.success) {
-            // Debug: Log the actual response data
-            console.log('AI Response Data:', result.data);
-            console.log('Title:', result.data?.title);
-            console.log('Description:', result.data?.description);
-            console.log('Title length:', result.data?.title?.length);
-            console.log('Description length:', result.data?.description?.length);
-            
-            // Check if we got meaningful content (not just fallback values)
-            const hasValidContent = result.data && 
-                result.data.title && 
-                result.data.title !== 'Product Title' &&
-                result.data.title.trim().length > 0 &&
-                result.data.description && 
-                result.data.description !== 'Product description will be generated here.' &&
-                result.data.description.trim().length > 0;
-            
-            console.log('Has valid content:', hasValidContent);
-            
-            if (hasValidContent) {
-                // Display results
-                displayResults(result.data);
-            } else {
-                // Show error for invalid/unreadable images
-                throw new Error('Unable to analyze the uploaded images. Please try uploading clearer, higher quality photos.');
-            }
-        } else {
-            throw new Error('Failed to generate listing');
-        }
-        
-    } catch (error) {
-        console.error('Error generating listing:', error);
-        
-        // Stop progress indicator
-        stopProgressIndicator();
-        
-        // Hide loading modal and restore body scroll
-        const loadingModal = document.getElementById('loadingModal');
-        if (loadingModal) {
-            loadingModal.style.display = 'none';
-            document.body.style.overflow = 'auto';
-        }
-        
-        // Re-enable generate button
-        if (generateBtn) {
-            generateBtn.disabled = false;
-        }
-        
-        // Handle different types of errors
-        let errorMessage = 'Error generating listing. Please try again.';
-        let shouldRetry = false;
-        
-        if (error.name === 'AbortError') {
-            errorMessage = 'Request timeout. The analysis is taking too long. Please try with fewer or smaller images.';
-        } else if (error.message.includes('timeout')) {
-            errorMessage = 'Request timeout. Please try with smaller images or fewer images.';
-            shouldRetry = retryCount < maxRetries;
-        } else if (error.message.includes('quota')) {
-            errorMessage = 'API quota exceeded. Please try again later.';
-        } else if (error.message.includes('rate limit')) {
-            errorMessage = 'Too many requests. Please wait a moment before trying again.';
-            shouldRetry = retryCount < maxRetries;
-        } else if (error.message) {
-            errorMessage = error.message;
-            shouldRetry = retryCount < maxRetries;
-        }
-        
-        // Retry logic
-        if (shouldRetry) {
-            showToast(`Retrying... (attempt ${retryCount + 1}/${maxRetries + 1})`, 'info');
-            
-            setTimeout(() => {
-                generateListing(retryCount + 1);
-            }, retryDelay);
-            return;
-        }
-        
-        // Show error state
-        showErrorState(errorMessage);
-    }
-}
+  if (uploadedImages.length === 0) {
+    showToast('Please upload at least one image', 'error');
+    return;
+  }
 
-// Display results
-function displayResults(sections) {
+  // Prevent multiple simultaneous requests
+  if (generateBtn && generateBtn.disabled) {
+    return;
+  }
+
+  const maxRetries = 2;
+  const retryDelay = 2000; // 2 seconds
+
+  // Show loading modal
+  const loadingModal = document.getElementById('loadingModal');
+  if (loadingModal) {
+    loadingModal.style.display = 'flex';
+    // Prevent body scroll when modal is open
+    document.body.style.overflow = 'hidden';
+
+    // Update loading message for better UX
+    const loadingText = loadingModal.querySelector('p');
+    if (loadingText) {
+      const imageCount = uploadedImages.length;
+      const imageText = imageCount === 1 ? 'image' : 'images';
+      const retryText =
+        retryCount > 0 ? ` (retry ${retryCount}/${maxRetries})` : '';
+      loadingText.textContent = `Analyzing your ${imageCount} product ${imageText}...${retryText}`;
+    }
+
+    // Start progress indicator
+    startProgressIndicator();
+  } else {
+    console.error('Loading modal not found!');
+  }
+
+  try {
+    // Debug: Log current tab and image data
+    console.log('Current tab:', currentTab);
+    console.log('Uploaded images:', uploadedImages.length);
+    console.log(
+      'Image files:',
+      uploadedImages.map((img) => ({
+        name: img.originalName,
+        size: img.file.size,
+        type: img.file.type,
+      }))
+    );
+
+    // Create FormData for file upload
+    const formData = apiService.createFormData(
+      uploadedImages.map((img) => img.file),
+      currentTab
+    );
+
+    // Debug: Log FormData contents
+    console.log('FormData businessType:', formData.get('businessType'));
+    console.log('FormData images count:', formData.getAll('images').length);
+    console.log('FormData aiPrompt:', formData.get('aiPrompt'));
+
+    // Get processor-specific AI prompt
+    let aiPrompt = '';
+    if (currentTab === 'auction') {
+      aiPrompt = auctionProcessor.buildAIPrompt
+        ? auctionProcessor.buildAIPrompt({})
+        : 'Generate auction listing content';
+    } else if (currentTab === 'ecommerce') {
+      aiPrompt = ecommerceProcessor.buildAIPrompt
+        ? ecommerceProcessor.buildAIPrompt({})
+        : 'Generate ecommerce listing content';
+    } else if (currentTab === 'autos') {
+      aiPrompt = autosProcessor.buildAIPrompt
+        ? autosProcessor.buildAIPrompt({})
+        : 'Generate automotive listing content';
+    }
+
+    if (aiPrompt) {
+      formData.append('aiPrompt', aiPrompt);
+    }
+
+    console.log('Final aiPrompt:', aiPrompt);
+
+    // Call backend API using service
+    const result = await apiService.generateListing(formData);
+
+    if (result.success) {
+      // Debug: Log the actual response data
+      console.log('AI Response Data:', result.data);
+      console.log('Title:', result.data?.title);
+      console.log('Description:', result.data?.description);
+      console.log('Title length:', result.data?.title?.length);
+      console.log('Description length:', result.data?.description?.length);
+
+      // Check if we got meaningful content (not just fallback values)
+      const hasValidContent =
+        result.data &&
+        result.data.title &&
+        result.data.title !== 'Product Title' &&
+        result.data.title.trim().length > 0 &&
+        result.data.description &&
+        result.data.description !==
+          'Product description will be generated here.' &&
+        result.data.description.trim().length > 0;
+
+      console.log('Has valid content:', hasValidContent);
+
+      if (hasValidContent) {
+        // Display results
+        displayResults(result.data);
+      } else {
+        // Show error for invalid/unreadable images
+        throw new Error(
+          'Unable to analyze the uploaded images. Please try uploading clearer, higher quality photos.'
+        );
+      }
+    } else {
+      throw new Error('Failed to generate listing');
+    }
+  } catch (error) {
+    console.error('Error generating listing:', error);
+
     // Stop progress indicator
     stopProgressIndicator();
-    
+
     // Hide loading modal and restore body scroll
     const loadingModal = document.getElementById('loadingModal');
     if (loadingModal) {
-        loadingModal.style.display = 'none';
-        document.body.style.overflow = 'auto';
+      loadingModal.style.display = 'none';
+      document.body.style.overflow = 'auto';
     }
-    
-    // Show results section and content
-    if (resultsSection) {
-        resultsSection.style.display = 'block';
+
+    // Re-enable generate button
+    if (generateBtn) {
+      generateBtn.disabled = false;
     }
-    if (resultsContent) {
-        resultsContent.style.display = 'block';
+
+    // Handle different types of errors
+    let errorMessage = 'Error generating listing. Please try again.';
+    let shouldRetry = false;
+
+    if (error.name === 'AbortError') {
+      errorMessage =
+        'Request timeout. The analysis is taking too long. Please try with fewer or smaller images.';
+    } else if (error.message.includes('timeout')) {
+      errorMessage =
+        'Request timeout. Please try with smaller images or fewer images.';
+      shouldRetry = retryCount < maxRetries;
+    } else if (error.message.includes('quota')) {
+      errorMessage = 'API quota exceeded. Please try again later.';
+    } else if (error.message.includes('rate limit')) {
+      errorMessage =
+        'Too many requests. Please wait a moment before trying again.';
+      shouldRetry = retryCount < maxRetries;
+    } else if (error.message) {
+      errorMessage = error.message;
+      shouldRetry = retryCount < maxRetries;
     }
-    
-    // Populate the UI
-    populateResults(sections);
+
+    // Retry logic
+    if (shouldRetry) {
+      showToast(
+        `Retrying... (attempt ${retryCount + 1}/${maxRetries + 1})`,
+        'info'
+      );
+
+      setTimeout(() => {
+        generateListing(retryCount + 1);
+      }, retryDelay);
+      return;
+    }
+
+    // Show error state
+    showErrorState(errorMessage);
+  }
+}
+
+// Display results
+function displayResults (sections) {
+  // Stop progress indicator
+  stopProgressIndicator();
+
+  // Hide loading modal and restore body scroll
+  const loadingModal = document.getElementById('loadingModal');
+  if (loadingModal) {
+    loadingModal.style.display = 'none';
+    document.body.style.overflow = 'auto';
+  }
+
+  // Show results section and content
+  if (resultsSection) {
+    resultsSection.style.display = 'block';
+  }
+  if (resultsContent) {
+    resultsContent.style.display = 'block';
+  }
+
+  // Populate the UI
+  populateResults(sections);
 }
 
 // Populate results in UI
 function populateResults(sections) {
-    // Title
-    const titleElement = document.getElementById('titleContent');
-    if (titleElement) {
-        titleElement.textContent = sections.title || 'Product Title';
-    }
-    
-    // Pricing - use appropriate processor
-    
-    try {
-        if (currentTab === 'auction') {
-            auctionProcessor.populateResults(sections);
-        } else if (currentTab === 'ecommerce') {
-            ecommerceProcessor.populateResults(sections);
-        } else if (currentTab === 'autos') {
-            autosProcessor.populateResults(sections);
-        }
-    } catch (error) {
-        console.error('Error in processor populateResults:', error);
-        // Fallback to basic display
-    }
-    
-    // Historic Sales Data
-    const historicSalesDataElement = document.getElementById('historicSalesDataContent');
-    if (historicSalesDataElement) {
-        let historicData = sections.historicSalesData || 'Market research data will be included here.';
-        
-        // Format the historic data for better display
-        historicData = historicData
-            .replace(/\n\n/g, '<br><br>')
-            .replace(/\n/g, '<br>');
-        
-        historicSalesDataElement.innerHTML = historicData;
-        historicSalesDataElement.setAttribute('data-full-text', sections.historicSalesData || 'Market research data will be included here.');
-    }
-    
+  // Title
+  const titleElement = document.getElementById('titleContent');
+  if (titleElement) {
+    titleElement.textContent = sections.title || 'Product Title';
+  }
 
-    // Description
-    const descriptionElement = document.getElementById('descriptionContent');
-    if (descriptionElement) {
-        let description = sections.description || 'Product description will be generated here.';
-        
-        // Clean up hyphens in bullet points
-        description = description.replace(/^- /gm, '• '); // Replace "- " with "• " at start of lines
-        
-        // Convert markdown headers to HTML for better display (using auction-style formatting)
-        description = description
-            .replace(/^## (.*$)/gim, '<h2>$1</h2>')
-            .replace(/^### (.*$)/gim, '<h3>$1</h3>')
-            .replace(/^#### (.*$)/gim, '<h4>$1</h4>')
-            .replace(/\n\n/g, '<br><br>')
-            .replace(/\n/g, '<br>');
-        
-        descriptionElement.innerHTML = description;
-        descriptionElement.setAttribute('data-full-text', sections.description || 'Product description will be generated here.');
+  // Pricing - use appropriate processor
+
+  try {
+    if (currentTab === 'auction') {
+      auctionProcessor.populateResults(sections);
+    } else if (currentTab === 'ecommerce') {
+      ecommerceProcessor.populateResults(sections);
+    } else if (currentTab === 'autos') {
+      autosProcessor.populateResults(sections);
     }
-    
-    // Tags
-    const tagsContainer = document.getElementById('tagsContent');
-    if (tagsContainer) {
-        tagsContainer.innerHTML = '';
-        let tagsText = sections.tags || 'product, item, listing';
-        
-        // Clean up the tags text - remove any markdown formatting
-        tagsText = tagsText.replace(/\*\*/g, '').replace(/\*/g, '').trim();
-        
-        // Handle different tag formats
-        let tags = [];
-        if (tagsText.includes(',')) {
-            // Comma-separated tags
-            tags = tagsText.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0);
-        } else if (tagsText.includes('\n')) {
-            // Newline-separated tags
-            tags = tagsText.split('\n').map(tag => tag.trim()).filter(tag => tag.length > 0);
-        } else if (tagsText.includes('•')) {
-            // Bullet point separated tags
-            tags = tagsText.split('•').map(tag => tag.trim()).filter(tag => tag.length > 0);
-        } else {
-            // Single tag or space-separated
-            tags = tagsText.split(/\s+/).filter(tag => tag.length > 0);
-        }
-        
-        // Remove any empty tags and limit to reasonable number
-        tags = tags.filter(tag => tag.length > 0).slice(0, 20);
-        
-        // If no valid tags found, use defaults
-        if (tags.length === 0) {
-            tags = ['product', 'item', 'listing'];
-        }
-        
-        tags.forEach(tag => {
-            const tagElement = document.createElement('span');
-            tagElement.className = 'tag';
-            tagElement.textContent = tag;
-            tagsContainer.appendChild(tagElement);
-        });
+  } catch (error) {
+    console.error('Error in processor populateResults:', error);
+    // Fallback to basic display
+  }
+
+  // Historic Sales Data
+  const historicSalesDataElement = document.getElementById(
+    'historicSalesDataContent'
+  );
+  if (historicSalesDataElement) {
+    let historicData =
+      sections.historicSalesData ||
+      'Market research data will be included here.';
+
+    // Format the historic data for better display
+    historicData = historicData
+      .replace(/\n\n/g, '<br><br>')
+      .replace(/\n/g, '<br>');
+
+    historicSalesDataElement.innerHTML = historicData;
+    historicSalesDataElement.setAttribute(
+      'data-full-text',
+      sections.historicSalesData ||
+        'Market research data will be included here.'
+    );
+  }
+
+  // Description
+  const descriptionElement = document.getElementById('descriptionContent');
+  const previewElement = document.getElementById('descriptionPreviewContent');
+  const codeElement = document.getElementById('descriptionCodeContent');
+
+  if (descriptionElement) {
+    let description =
+      sections.description || 'Product description will be generated here.';
+
+    // Convert markdown to HTML
+    const htmlDescription = convertMarkdownToHTML(description);
+
+    // Display raw description in textarea (for editing)
+    descriptionElement.value = description;
+    descriptionElement.setAttribute('data-full-text', description);
+
+    // Display formatted HTML in preview
+    if (previewElement) {
+      previewElement.innerHTML = htmlDescription;
     }
-    
-    // Update results image preview
-    const resultsImagePreview = document.getElementById('resultsImagePreview');
-    if (resultsImagePreview && uploadedImages.length > 0) {
-        const firstImage = uploadedImages[0];
-        resultsImagePreview.innerHTML = `<img src="${firstImage.dataUrl}" alt="Product preview" style="width: 100%; height: 100%; object-fit: cover;">`;
+
+    // Display formatted HTML code in code tab
+    if (codeElement) {
+      codeElement.textContent = htmlDescription;
     }
-    
-    // Hide upload section and show results
-    document.querySelector('.upload-section').style.display = 'none';
-    document.getElementById('resultsSection').style.display = 'block';
+  }
+
+  // Tags
+  const tagsContainer = document.getElementById('tagsContent');
+  if (tagsContainer) {
+    tagsContainer.innerHTML = '';
+    let tagsText = sections.tags || 'product, item, listing';
+
+    // Clean up the tags text - remove any markdown formatting
+    tagsText = tagsText.replace(/\*\*/g, '').replace(/\*/g, '').trim();
+
+    // Handle different tag formats
+    let tags = [];
+    if (tagsText.includes(',')) {
+      // Comma-separated tags
+      tags = tagsText
+        .split(',')
+        .map((tag) => tag.trim())
+        .filter((tag) => tag.length > 0);
+    } else if (tagsText.includes('\n')) {
+      // Newline-separated tags
+      tags = tagsText
+        .split('\n')
+        .map((tag) => tag.trim())
+        .filter((tag) => tag.length > 0);
+    } else if (tagsText.includes('•')) {
+      // Bullet point separated tags
+      tags = tagsText
+        .split('•')
+        .map((tag) => tag.trim())
+        .filter((tag) => tag.length > 0);
+    } else {
+      // Single tag or space-separated
+      tags = tagsText.split(/\s+/).filter((tag) => tag.length > 0);
+    }
+
+    // Remove any empty tags and limit to reasonable number
+    tags = tags.filter((tag) => tag.length > 0).slice(0, 20);
+
+    // If no valid tags found, use defaults
+    if (tags.length === 0) {
+      tags = ['product', 'item', 'listing'];
+    }
+
+    tags.forEach((tag) => {
+      const tagElement = document.createElement('span');
+      tagElement.className = 'tag';
+      tagElement.textContent = tag;
+      tagsContainer.appendChild(tagElement);
+    });
+  }
+
+  // Update results image preview
+  const resultsImagePreview = document.getElementById('resultsImagePreview');
+  if (resultsImagePreview && uploadedImages.length > 0) {
+    const firstImage = uploadedImages[0];
+    resultsImagePreview.innerHTML = `<img src='${firstImage.dataUrl}' alt='Product preview' style='width: 100%; height: 100%; object-fit: cover;'>`;
+  }
+
+  // Hide upload section and show results
+  document.querySelector('.upload-section').style.display = 'none';
+  document.getElementById('resultsSection').style.display = 'block';
 }
 
 // Copy to clipboard
 async function copyToClipboard(elementId, type) {
-    const element = document.getElementById(elementId);
-    let textToCopy = '';
-    
-    if (type === 'tags') {
-        // For tags, copy all tag text
-        const tags = element.querySelectorAll('.tag');
-        textToCopy = Array.from(tags).map(tag => tag.textContent).join(', ');
-    } else if (type === 'description') {
-        // For description, always copy the full text regardless of expansion state
-        // Get the original full text from a data attribute or the element's full content
-        textToCopy = element.getAttribute('data-full-text') || element.textContent;
-    } else {
-        textToCopy = element.textContent;
-    }
-    
-    try {
-        await navigator.clipboard.writeText(textToCopy);
-        showToast(`${type.charAt(0).toUpperCase() + type.slice(1)} copied to clipboard!`, 'success');
-    } catch (err) {
-        // Fallback for older browsers
-        const textArea = document.createElement('textarea');
-        textArea.value = textToCopy;
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-        showToast(`${type.charAt(0).toUpperCase() + type.slice(1)} copied to clipboard!`, 'success');
-    }
+  const element = document.getElementById(elementId);
+  let textToCopy = '';
+
+  if (type === 'tags') {
+    // For tags, copy all tag text
+    const tags = element.querySelectorAll('.tag');
+    textToCopy = Array.from(tags)
+      .map((tag) => tag.textContent)
+      .join(', ');
+  } else if (type === 'description') {
+    // For description, always copy the full text regardless of expansion state
+    // Get the original full text from a data attribute or the element's full content
+    textToCopy = element.getAttribute('data-full-text') || element.textContent;
+  } else {
+    textToCopy = element.textContent;
+  }
+
+  try {
+    await navigator.clipboard.writeText(textToCopy);
+    showToast(
+      `${type.charAt(0).toUpperCase() + type.slice(1)} copied to clipboard!`,
+      'success'
+    );
+  } catch (err) {
+    // Fallback for older browsers
+    const textArea = document.createElement('textarea');
+    textArea.value = textToCopy;
+    document.body.appendChild(textArea);
+    textArea.select();
+    document.execCommand('copy');
+    document.body.removeChild(textArea);
+    showToast(
+      `${type.charAt(0).toUpperCase() + type.slice(1)} copied to clipboard!`,
+      'success'
+    );
+  }
 }
 
 // Show toast notification
 function showToast(message, type = 'info') {
-    const toast = document.getElementById('toast');
-    toast.textContent = message;
-    toast.className = `toast ${type}`;
-    toast.classList.add('show');
-    
-    setTimeout(() => {
-        toast.classList.remove('show');
-    }, 3000);
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.className = `toast ${type}`;
+  toast.classList.add('show');
+
+  setTimeout(() => {
+    toast.classList.remove('show');
+  }, 3000);
 }
 
 // HEIC to JPEG conversion
 async function convertHeicToJpeg(heicFile) {
-    try {
-        // Validate that this is actually a HEIC file
-        if (!heicFile.name.toLowerCase().endsWith('.heic') && 
-            !heicFile.name.toLowerCase().endsWith('.heif') &&
-            heicFile.type !== 'image/heic' && 
-            heicFile.type !== 'image/heif') {
-            throw new Error('File is not a HEIC/HEIF format');
-        }
-        
-        // Convert HEIC to JPEG blob using heic2any library
-        const convertedBlob = await heic2any({
-            blob: heicFile,
-            toType: 'image/jpeg',
-            quality: 0.8 // Reduced quality for smaller file size
-        });
-        
-        // Create a new File object from the converted blob
-        const convertedFile = new File(
-            [convertedBlob], 
-            heicFile.name.replace(/\.heic?$/i, '.jpg'),
-            { type: 'image/jpeg' }
-        );
-        
-        return convertedFile;
-    } catch (error) {
-        console.error('HEIC conversion error:', error);
-        throw new Error('Failed to convert HEIC image. Please try a different format.');
+  try {
+    // Validate that this is actually a HEIC file
+    if (
+      !heicFile.name.toLowerCase().endsWith('.heic') &&
+      !heicFile.name.toLowerCase().endsWith('.heif') &&
+      heicFile.type !== 'image/heic' &&
+      heicFile.type !== 'image/heif'
+    ) {
+      throw new Error('File is not a HEIC/HEIF format');
     }
+
+    // Convert HEIC to JPEG blob using heic2any library
+    const convertedBlob = await heic2any({
+      blob: heicFile,
+      toType: 'image/jpeg',
+      quality: 0.8, // Reduced quality for smaller file size
+    });
+
+    // Create a new File object from the converted blob
+    const convertedFile = new File(
+      [convertedBlob],
+      heicFile.name.replace(/\.heic?$/i, '.jpg'),
+      { type: 'image/jpeg' }
+    );
+
+    return convertedFile;
+  } catch (error) {
+    console.error('HEIC conversion error:', error);
+    throw new Error(
+      'Failed to convert HEIC image. Please try a different format.'
+    );
+  }
 }
 
-// Show error state
-function showErrorState(message) {
+  // Show error state
+  function showErrorState(message) {
     // Hide loading and results, show error
-    const loadingState = document.getElementById('loadingState');
     const resultsContent = document.getElementById('resultsContent');
     const errorState = document.getElementById('errorState');
     const errorMessage = document.getElementById('errorMessage');
     const resultsSection = document.getElementById('resultsSection');
-    
-    if (loadingState) loadingState.style.display = 'none';
+
     if (resultsContent) resultsContent.style.display = 'none';
     if (errorState) errorState.style.display = 'flex';
     if (errorMessage) errorMessage.textContent = message;
     if (resultsSection) resultsSection.style.display = 'block';
-}
+  }
 
 // Retry upload - clear images and go back to upload
 function retryUpload() {
-    // Clear uploaded images
-    uploadedImages = [];
-    
-    // Clear image preview
-    const imagePreview = document.getElementById('imagePreview');
-    if (imagePreview) {
-        imagePreview.innerHTML = '';
-    }
-    
-    // Hide image preview section
-    const imagePreviewSection = document.getElementById('imagePreviewSection');
-    if (imagePreviewSection) {
-        imagePreviewSection.style.display = 'none';
-    }
-    
-    // Reset file input
-    const fileInput = document.getElementById('fileInput');
-    if (fileInput) {
-        fileInput.value = '';
-    }
-    
-    // Update generate button
-    updateGenerateButton();
-    
-    // Hide error and results, show upload section
-    document.getElementById('errorState').style.display = 'none';
-    document.getElementById('resultsSection').style.display = 'none';
-    document.querySelector('.upload-section').style.display = 'block';
-    
-    // Scroll to top
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    
-    // Show success message
-    showToast('Ready to try again! Upload clearer images for better results.', 'success');
+  // Clear uploaded images
+  uploadedImages = [];
+
+  // Clear image preview
+  const imagePreview = document.getElementById('imagePreview');
+  if (imagePreview) {
+    imagePreview.innerHTML = '';
+  }
+
+  // Hide image preview section
+  const imagePreviewSection = document.getElementById('imagePreviewSection');
+  if (imagePreviewSection) {
+    imagePreviewSection.style.display = 'none';
+  }
+
+  // Reset file input
+  const fileInput = document.getElementById('fileInput');
+  if (fileInput) {
+    fileInput.value = '';
+  }
+
+  // Update generate button
+  updateGenerateButton();
+
+  // Hide error and results, show upload section
+  document.getElementById('errorState').style.display = 'none';
+  document.getElementById('resultsSection').style.display = 'none';
+  document.querySelector('.upload-section').style.display = 'block';
+
+  // Scroll to top
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Show success message
+  showToast(
+    'Ready to try again! Upload clearer images for better results.',
+    'success'
+  );
 }
 
-// Toggle description expand/collapse
-function toggleDescription() {
-    const descriptionBox = document.getElementById('descriptionContent');
-    const expandBtn = document.getElementById('expandBtn');
-    
-    if (descriptionBox.classList.contains('expanded')) {
-        // Collapse
-        descriptionBox.classList.remove('expanded');
-        expandBtn.classList.remove('expanded');
-        expandBtn.innerHTML = '<i class="fas fa-chevron-down"></i> Show More';
-        
-        // Scroll back to top of description box
-        descriptionBox.scrollTop = 0;
-    } else {
-        // Expand
-        descriptionBox.classList.add('expanded');
-        expandBtn.classList.add('expanded');
-        expandBtn.innerHTML = '<i class="fas fa-chevron-up"></i> Show Less';
-    }
+// Switch between description tabs (Preview/Code)
+function switchDescriptionTab(tabName) {
+  // Hide all tab contents
+  const tabContents = document.querySelectorAll('.desc-tab-content');
+  tabContents.forEach((content) => content.classList.remove('active'));
+
+  // Remove active class from all tab buttons
+  const tabButtons = document.querySelectorAll('.desc-tab-btn');
+  tabButtons.forEach((btn) => btn.classList.remove('active'));
+
+  // Show selected tab content
+  const selectedContent = document.getElementById(
+    `description${tabName.charAt(0).toUpperCase() + tabName.slice(1)}`
+  );
+  if (selectedContent) {
+    selectedContent.classList.add('active');
+  }
+
+  // Add active class to selected tab button
+  const selectedButton = document.querySelector(`[data-desc-tab='${tabName}']`);
+  if (selectedButton) {
+    selectedButton.classList.add('active');
+  }
+
+  // Show/hide appropriate elements based on tab
+  const previewElement = document.getElementById('descriptionPreviewContent');
+  const textareaElement = document.getElementById('descriptionContent');
+
+  if (tabName === 'preview') {
+    // Show preview, hide textarea
+    if (previewElement) previewElement.style.display = 'block';
+    if (textareaElement) textareaElement.style.display = 'none';
+  } else if (tabName === 'code') {
+    // Show textarea for editing, hide preview
+    if (previewElement) previewElement.style.display = 'none';
+    if (textareaElement) textareaElement.style.display = 'block';
+  }
+
+  // Update copy button text based on active tab
+  const copyBtnText = document.getElementById('copyBtnText');
+  if (tabName === 'code') {
+    copyBtnText.textContent = 'Copy Code';
+  } else {
+    copyBtnText.textContent = 'Copy';
+  }
+}
+
+// Toggle description edit mode
+function toggleDescriptionEdit() {
+  const textarea = document.getElementById('descriptionContent');
+  const editBtn = document.getElementById('editDescriptionBtn');
+  const editBtnText = document.getElementById('editBtnText');
+  const editIcon = editBtn.querySelector('i');
+
+  if (textarea.readOnly) {
+    // Enable edit mode
+    textarea.readOnly = false;
+    textarea.focus();
+    editBtn.classList.add('editing');
+    editBtnText.textContent = 'Done';
+    editIcon.className = 'fas fa-check';
+    showToast(
+      'Description is now editable. Click "Done" when finished.',
+      'info'
+    );
+  } else {
+    // Disable edit mode
+    textarea.readOnly = true;
+    editBtn.classList.remove('editing');
+    editBtnText.textContent = 'Edit';
+    editIcon.className = 'fas fa-edit';
+    showToast('Description saved and locked.', 'success');
+  }
+}
+
+// Smart copy function that copies based on active tab
+function copyDescriptionContent() {
+  const activeTab = document.querySelector('.desc-tab-btn.active');
+  const tabName = activeTab
+    ? activeTab.getAttribute('data-desc-tab')
+    : 'preview';
+
+  let content = '';
+  let type = '';
+
+  if (tabName === 'code') {
+    const codeElement = document.getElementById('descriptionCodeContent');
+    content = codeElement ? codeElement.textContent : '';
+    type = 'HTML code';
+  } else {
+    const previewElement = document.getElementById('descriptionContent');
+    content = previewElement ? previewElement.value : '';
+    type = 'description';
+  }
+
+  if (content) {
+    navigator.clipboard
+      .writeText(content)
+      .then(() => {
+        showToast(
+          `${
+            type.charAt(0).toUpperCase() + type.slice(1)
+          } copied to clipboard!`,
+          'success'
+        );
+      })
+      .catch((err) => {
+        console.error('Failed to copy: ', err);
+        showToast('Failed to copy to clipboard', 'error');
+      });
+  }
 }
 
 // Scroll indicator functionality removed for simplicity
 
 // Show image tips
 function showImageTips() {
-    const tips = [
-        '📸 Use good lighting - natural light works best',
-        '🔍 Ensure the product is clearly visible and in focus',
-        '📱 Take photos from multiple angles',
-        '🎯 Make sure the product fills most of the frame',
-        '✨ Avoid blurry or low-resolution images',
-        '🌅 Use a clean, uncluttered background'
-    ];
-    
-    const tipsText = tips.join('\n\n');
-    showToast('Image Tips:\n' + tipsText, 'info');
-    
-    // For better UX, show a more detailed modal or expand the tips
-    setTimeout(() => {
-        alert('📸 Image Tips for Better Results:\n\n' + tips.join('\n\n'));
-    }, 1000);
+  const tips = [
+    '📸 Use good lighting - natural light works best',
+    '🔍 Ensure the product is clearly visible and in focus',
+    '📱 Take photos from multiple angles',
+    '🎯 Make sure the product fills most of the frame',
+    '✨ Avoid blurry or low-resolution images',
+    '🌅 Use a clean, uncluttered background',
+  ];
+
+  const tipsText = tips.join('\n\n');
+  showToast('Image Tips:\n' + tipsText, 'info');
+
+  // For better UX, show a more detailed modal or expand the tips
+  setTimeout(() => {
+    alert('📸 Image Tips for Better Results:\n\n' + tips.join('\n\n'));
+  }, 1000);
 }
 
 // Create new listing - reset everything
 function createNewListing() {
-    // Clear uploaded images
-    uploadedImages = [];
-    
-    // Clear image preview
-    const imagePreview = document.getElementById('imagePreview');
-    if (imagePreview) {
-        imagePreview.innerHTML = '';
-    }
-    
-    // Reset file input
-    const fileInput = document.getElementById('fileInput');
-    if (fileInput) {
-        fileInput.value = '';
-    }
-    
-    // Update generate button
-    updateGenerateButton();
-    
-    // Show upload section and hide results
-    document.querySelector('.upload-section').style.display = 'block';
-    document.getElementById('resultsSection').style.display = 'none';
-    
-    // Scroll to top
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    
-    // Show success message
-    showToast('Ready to create a new listing!', 'success');
+  // Clear uploaded images
+  uploadedImages = [];
+
+  // Clear image preview
+  const imagePreview = document.getElementById('imagePreview');
+  if (imagePreview) {
+    imagePreview.innerHTML = '';
+  }
+
+  // Reset file input
+  const fileInput = document.getElementById('fileInput');
+  if (fileInput) {
+    fileInput.value = '';
+  }
+
+  // Update generate button
+  updateGenerateButton();
+
+  // Show upload section and hide results
+  document.querySelector('.upload-section').style.display = 'block';
+  document.getElementById('resultsSection').style.display = 'none';
+
+  // Scroll to top
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Show success message
+  showToast('Ready to create a new listing!', 'success');
 }
 
 // Theme management
 function initializeTheme() {
-    const savedTheme = localStorage.getItem('theme') || 'dark';
-    document.documentElement.setAttribute('data-theme', savedTheme);
+  const savedTheme = localStorage.getItem('theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', savedTheme);
 }
 
 function toggleTheme() {
-    const currentTheme = document.documentElement.getAttribute('data-theme');
-    const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-    
-    document.documentElement.setAttribute('data-theme', newTheme);
-    localStorage.setItem('theme', newTheme);
-    
-    // Show theme change notification
-    showToast(`Switched to ${newTheme} mode`, 'success');
+  const currentTheme = document.documentElement.getAttribute('data-theme');
+  const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+
+  document.documentElement.setAttribute('data-theme', newTheme);
+  localStorage.setItem('theme', newTheme);
+
+  // Show theme change notification
+  showToast(`Switched to ${newTheme} mode`, 'success');
 }
 
 // Progress indicator functions
 function startProgressIndicator() {
-    const progressBar = document.querySelector('.progress-fill');
-    if (!progressBar) return;
-    
-    let progress = 0;
-    progressInterval = setInterval(() => {
-        progress += Math.random() * 10; // Random progress increment
-        if (progress > 90) progress = 90; // Don't complete until actual completion
-        progressBar.style.width = `${progress}%`;
-    }, 500);
+  const progressBar = document.querySelector('.progress-fill');
+  if (!progressBar) return;
+
+  let progress = 0;
+  progressInterval = setInterval(() => {
+    progress += Math.random() * 10; // Random progress increment
+    if (progress > 90) progress = 90; // Don't complete until actual completion
+    progressBar.style.width = `${progress}%`;
+  }, 500);
 }
 
 function stopProgressIndicator() {
-    if (progressInterval) {
-        clearInterval(progressInterval);
-        progressInterval = null;
-    }
-    
-    const progressBar = document.querySelector('.progress-fill');
-    if (progressBar) {
-        progressBar.style.width = '100%';
-        setTimeout(() => {
-            progressBar.style.width = '0%';
-        }, 1000);
-    }
+  if (progressInterval) {
+    clearInterval(progressInterval);
+    progressInterval = null;
+  }
+
+  const progressBar = document.querySelector('.progress-fill');
+  if (progressBar) {
+    progressBar.style.width = '100%';
+    setTimeout(() => {
+      progressBar.style.width = '0%';
+    }, 1000);
+  }
 }
 
 // Add CSS for toast types
@@ -860,170 +1202,182 @@ document.head.appendChild(style);
 
 // Toggle function for historic sales data
 function toggleHistoricData() {
-    const content = document.getElementById('historicDataContent');
-    const toggleIcon = document.getElementById('historicDataToggle');
-    
-    if (content.style.display === 'none') {
-        content.style.display = 'block';
-        toggleIcon.classList.remove('fa-chevron-down');
-        toggleIcon.classList.add('fa-chevron-up');
-    } else {
-        content.style.display = 'none';
-        toggleIcon.classList.remove('fa-chevron-up');
-        toggleIcon.classList.add('fa-chevron-down');
-    }
+  const content = document.getElementById('historicDataContent');
+  const toggleIcon = document.getElementById('historicDataToggle');
+
+  if (content.style.display === 'none') {
+    content.style.display = 'block';
+    toggleIcon.classList.remove('fa-chevron-down');
+    toggleIcon.classList.add('fa-chevron-up');
+  } else {
+    content.style.display = 'none';
+    toggleIcon.classList.remove('fa-chevron-up');
+    toggleIcon.classList.add('fa-chevron-down');
+  }
 }
 
 // Tab switching functionality
 function switchTab(tab) {
-    currentTab = tab;
-    
-    // Update tab buttons
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.remove('active');
-    });
-    document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
-    
-    // Update UI based on tab
-    updateUIForTab(tab);
+  currentTab = tab;
+
+  // Update tab buttons
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.classList.remove('active');
+  });
+  document.querySelector(`[data-tab='${tab}']`).classList.add('active');
+
+  // Update UI based on tab
+  updateUIForTab(tab);
 }
 
 // Clear all content when switching tabs
 function clearTabContent() {
-    // Clear uploaded images
-    uploadedImages = [];
-    
-    // Clear image preview
-    const imagePreview = document.getElementById('imagePreview');
-    if (imagePreview) {
-        imagePreview.innerHTML = '';
-    }
-    
-    // Reset file input
-    const fileInput = document.getElementById('fileInput');
-    if (fileInput) {
-        fileInput.value = '';
-    }
-    
-    // Update generate button
-    updateGenerateButton();
-    
-    // Show upload section and hide results
-    const uploadSection = document.querySelector('.upload-section');
-    const resultsSection = document.getElementById('resultsSection');
-    if (uploadSection) uploadSection.style.display = 'block';
-    if (resultsSection) resultsSection.style.display = 'none';
-    
-    // Hide image preview section
-    const imagePreviewSection = document.getElementById('imagePreviewSection');
-    if (imagePreviewSection) {
-        imagePreviewSection.style.display = 'none';
-    }
+  // Clear uploaded images
+  uploadedImages = [];
+
+  // Clear image preview
+  const imagePreview = document.getElementById('imagePreview');
+  if (imagePreview) {
+    imagePreview.innerHTML = '';
+  }
+
+  // Reset file input
+  const fileInput = document.getElementById('fileInput');
+  if (fileInput) {
+    fileInput.value = '';
+  }
+
+  // Update generate button
+  updateGenerateButton();
+
+  // Show upload section and hide results
+  const uploadSection = document.querySelector('.upload-section');
+  const resultsSection = document.getElementById('resultsSection');
+  if (uploadSection) uploadSection.style.display = 'block';
+  if (resultsSection) resultsSection.style.display = 'none';
+
+  // Hide image preview section
+  const imagePreviewSection = document.getElementById('imagePreviewSection');
+  if (imagePreviewSection) {
+    imagePreviewSection.style.display = 'none';
+  }
 }
 
 // Update UI elements based on current tab
 function updateUIForTab(tab) {
-    const uploadTitle = document.getElementById('uploadTitle');
-    const uploadSubtitle = document.getElementById('uploadSubtitle');
-    
-    // Always clear content when switching tabs
-    clearTabContent();
-    
-    if (tab === 'ecommerce') {
-        // Update upload section text for ecommerce
-        if (uploadTitle) uploadTitle.textContent = 'Upload Product Images';
-        if (uploadSubtitle) uploadSubtitle.textContent = 'Upload your product photos to generate optimized ecommerce listings with competitive pricing and compelling descriptions.';
-        
-        // Update pricing section for ecommerce
-        ecommerceProcessor.updateUI();
-        
-    } else if (tab === 'auction') {
-        // Update upload section text for auction
-        if (uploadTitle) uploadTitle.textContent = 'Upload Product Images';
-        if (uploadSubtitle) uploadSubtitle.textContent = 'Drag and drop product photos to get started. We support JPG, PNG, and HEIC. Your uploads are private and secure.';
-        
-        // Update pricing section for auction
-        auctionProcessor.updateUI();
-        
-    } else if (tab === 'autos') {
-        // Show coming soon message for autos
-        showToast('Autos functionality coming soon!', 'info');
-        
-        // Update upload section text for autos (future)
-        if (uploadTitle) uploadTitle.textContent = 'Upload Vehicle Images';
-        if (uploadSubtitle) uploadSubtitle.textContent = 'Upload vehicle photos to generate automotive listings with market valuations and detailed specifications.';
-        
-        // Update pricing section for autos
-        autosProcessor.updateUI();
-    }
+  const uploadTitle = document.getElementById('uploadTitle');
+  const uploadSubtitle = document.getElementById('uploadSubtitle');
+
+  // Always clear content when switching tabs
+  clearTabContent();
+
+  if (tab === 'ecommerce') {
+    // Update upload section text for ecommerce
+    if (uploadTitle) uploadTitle.textContent = 'Upload Product Images';
+    if (uploadSubtitle)
+      uploadSubtitle.textContent =
+        'Upload your product photos to generate optimized ecommerce listings with competitive pricing and compelling descriptions.';
+
+    // Update pricing section for ecommerce
+    ecommerceProcessor.updateUI();
+  } else if (tab === 'auction') {
+    // Update upload section text for auction
+    if (uploadTitle) uploadTitle.textContent = 'Upload Product Images';
+    if (uploadSubtitle)
+      uploadSubtitle.textContent =
+        'Drag and drop product photos to get started. We support JPG, PNG, and HEIC. Your uploads are private and secure.';
+
+    // Update pricing section for auction
+    auctionProcessor.updateUI();
+  } else if (tab === 'autos') {
+    // Show coming soon message for autos
+    showToast('Autos functionality coming soon!', 'info');
+
+    // Update upload section text for autos (future)
+    if (uploadTitle) uploadTitle.textContent = 'Upload Vehicle Images';
+    if (uploadSubtitle)
+      uploadSubtitle.textContent =
+        'Upload vehicle photos to generate automotive listings with market valuations and detailed specifications.';
+
+    // Update pricing section for autos
+    autosProcessor.updateUI();
+  }
 }
 
 // Legacy pricing functions removed - now handled by processors
 
 // Hide results section
 function hideResults() {
-    if (resultsSection) {
-        resultsSection.style.display = 'none';
-    }
-    if (resultsContent) {
-        resultsContent.style.display = 'none';
-    }
-    // Show upload section
-    const uploadSection = document.querySelector('.upload-section');
-    if (uploadSection) {
-        uploadSection.style.display = 'block';
-    }
+  if (resultsSection) {
+    resultsSection.style.display = 'none';
+  }
+  if (resultsContent) {
+    resultsContent.style.display = 'none';
+  }
+  // Show upload section
+  const uploadSection = document.querySelector('.upload-section');
+  if (uploadSection) {
+    uploadSection.style.display = 'block';
+  }
 }
 
 // Currency handling functions
 function handleCurrencyChange(event) {
-    currentCurrency = event.target.value;
-    localStorage.setItem('selectedCurrency', currentCurrency);
-    currencyService.updateCurrencyDisplay(currentCurrency);
+  currentCurrency = event.target.value;
+  localStorage.setItem('selectedCurrency', currentCurrency);
+  currencyService.updateCurrencyDisplay(currentCurrency);
 }
 
 async function refreshRates() {
-    await currencyService.refreshRates();
+  await currencyService.refreshRates();
 }
 
 function formatPrice(price, currency = currentCurrency) {
-    return currencyService.formatPrice(price, currency);
+  return currencyService.formatPrice(price, currency);
 }
 
-function convertPrice(price, fromCurrency = 'CAD', toCurrency = currentCurrency) {
-    return currencyService.convertPrice(price, fromCurrency, toCurrency);
+function convertPrice(
+  price,
+  fromCurrency = 'CAD',
+  toCurrency = currentCurrency
+) {
+  return currencyService.convertPrice(price, fromCurrency, toCurrency);
 }
 
 // Navigation functionality (removed back button)
 
 // Download result functionality
 function downloadResult() {
-    if (uploadedImages.length === 0) {
-        showToast('No results to download', 'error');
-        return;
-    }
-    
-    // Get the latest result (assuming single file processing for now)
-    const latestResult = document.getElementById('titleContent')?.textContent;
-    if (!latestResult) {
-        showToast('No results available to download', 'error');
-        return;
-    }
-    
-    // Create download content based on current tab using processors
-    let pricingSection = '';
-    if (currentTab === 'auction') {
-        pricingSection = auctionProcessor.getDownloadContent();
-    } else if (currentTab === 'ecommerce') {
-        pricingSection = ecommerceProcessor.getDownloadContent();
-    } else if (currentTab === 'autos') {
-        pricingSection = autosProcessor.getDownloadContent();
-    }
-    
-    // Add currency information
-    const currencyInfo = `Currency: ${currentCurrency === 'CAD' ? 'Canadian Dollar (CAD)' : 'Nigerian Naira (NGN)'}`;
-    
-    const content = `Title: ${document.getElementById('titleContent')?.textContent || 'N/A'}
+  if (uploadedImages.length === 0) {
+    showToast('No results to download', 'error');
+    return;
+  }
+
+  // Get the latest result (assuming single file processing for now)
+  const latestResult = document.getElementById('titleContent')?.textContent;
+  if (!latestResult) {
+    showToast('No results available to download', 'error');
+    return;
+  }
+
+  // Create download content based on current tab using processors
+  let pricingSection = '';
+  if (currentTab === 'auction') {
+    pricingSection = auctionProcessor.getDownloadContent();
+  } else if (currentTab === 'ecommerce') {
+    pricingSection = ecommerceProcessor.getDownloadContent();
+  } else if (currentTab === 'autos') {
+    pricingSection = autosProcessor.getDownloadContent();
+  }
+
+  // Add currency information
+  const currencyInfo = `Currency: ${
+    currentCurrency === 'CAD' ? 'Canadian Dollar (CAD)' : 'Nigerian Naira (NGN)'
+  }`;
+
+  const content = `Title: ${
+    document.getElementById('titleContent')?.textContent || 'N/A'
+  }
 
 Pricing:
 ${pricingSection}
@@ -1031,23 +1385,23 @@ ${pricingSection}
 ${currencyInfo}
 
 Description:
-${document.getElementById('descriptionContent')?.textContent || 'N/A'}
+${document.getElementById('descriptionContent')?.innerHTML || 'N/A'}
 
 Tags: ${document.getElementById('tagsContent')?.textContent || 'N/A'}
 
 Historic Sales Data:
 ${document.getElementById('historicSalesDataContent')?.textContent || 'N/A'}`;
 
-    // Create and download file
-    const blob = new Blob([content], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `product_listing_${Date.now()}.txt`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    
-    showToast('Listing downloaded successfully!', 'success');
+  // Create and download file
+  const blob = new Blob([content], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `product_listing_${Date.now()}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  showToast('Listing downloaded successfully!', 'success');
 }
