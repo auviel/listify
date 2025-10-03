@@ -1,7 +1,7 @@
 // Global variables
 let uploadedImages = [];
 let progressInterval = null;
-let currentTab = 'auction';
+let currentTab = localStorage.getItem('selectedTab') || 'auction';
 let currentCurrency = localStorage.getItem('selectedCurrency') || 'CAD';
 
 // Services
@@ -135,9 +135,9 @@ function convertMarkdownToHTML (text) {
 
   // Convert markdown to HTML for plain text
   // Convert headers
-  html = html.replace(/^# (.*$)/gim, '<strong>$1</strong>');
-  html = html.replace(/^## (.*$)/gim, '<strong>$1</strong>');
-  html = html.replace(/^### (.*$)/gim, '<strong>$1</strong>');
+  html = html.replace(/^# (.*$)/gim, '<h4>$1</h4>');
+  html = html.replace(/^## (.*$)/gim, '<h5>$1</h5>');
+  html = html.replace(/^### (.*$)/gim, '<h6>$1</h6>');
   html = html.replace(/^#### (.*$)/gim, '<strong>$1</strong>');
 
   // Convert bold text
@@ -209,6 +209,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   initializeProcessors();
   initializeEventListeners();
   initializeTheme();
+  initializeTabState();
 });
 
 // Initialize services
@@ -216,6 +217,40 @@ async function initializeServices () {
   apiService = new ApiService();
   currencyService = new CurrencyService();
   await currencyService.initialize();
+}
+
+// Initialize tab state from localStorage
+function initializeTabState() {
+  // Get the saved tab from localStorage (already set in global variable)
+  const savedTab = localStorage.getItem('selectedTab') || 'auction';
+  
+  // Validate that the saved tab is valid
+  const validTabs = ['auction', 'ecommerce', 'autos'];
+  if (!validTabs.includes(savedTab)) {
+    // If invalid tab, reset to default
+    currentTab = 'auction';
+    localStorage.setItem('selectedTab', 'auction');
+  } else {
+    currentTab = savedTab;
+  }
+  
+  // Update the UI to reflect the saved tab
+  updateTabButtons();
+  updateUIForTab(currentTab);
+}
+
+// Update tab button states
+function updateTabButtons() {
+  // Remove active class from all tab buttons
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.classList.remove('active');
+  });
+  
+  // Add active class to the current tab button
+  const currentTabButton = document.querySelector(`[data-tab='${currentTab}']`);
+  if (currentTabButton) {
+    currentTabButton.classList.add('active');
+  }
 }
 
 // Initialize processing modules
@@ -1219,6 +1254,9 @@ function toggleHistoricData() {
 // Tab switching functionality
 function switchTab(tab) {
   currentTab = tab;
+  
+  // Save selected tab to localStorage
+  localStorage.setItem('selectedTab', tab);
 
   // Update tab buttons
   document.querySelectorAll('.tab-btn').forEach((btn) => {

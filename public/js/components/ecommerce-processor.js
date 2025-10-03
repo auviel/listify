@@ -110,59 +110,69 @@ Now produce the content.`;
     const category = productData.category || 'product';
     const brand = productData.brand || 'Brand';
 
-    return `<strong>${title}</strong>
+    return `<h4>${title}</h4>
 
-<strong>What it does / Who it's for</strong>
+<h5>What it does / Who it's for</h5>
 This ${category} delivers exceptional performance and reliability for ${productData.audience || 'everyday use'}. Perfect for ${productData.useCase || 'professional and personal applications'}.
 
-<strong>Why choose ${brand} ${title}?</strong>
-• <strong>Premium Quality</strong>: Built with high-grade materials for lasting performance
-• <strong>Proven Results</strong>: Trusted by thousands of satisfied customers
-• <strong>Easy to Use</strong>: Simple setup and operation for immediate results
-• <strong>Excellent Value</strong>: Competitive pricing with superior quality
-• <strong>Reliable Support</strong>: Comprehensive customer service and warranty
-• <strong>Versatile Design</strong>: Suitable for multiple applications and environments
+<h5>Why choose ${brand} ${title}?</h5>
+<ul>
+<li><strong>Premium Quality</strong>: Built with high-grade materials for lasting performance</li>
+<li><strong>Proven Results</strong>: Trusted by thousands of satisfied customers</li>
+<li><strong>Easy to Use</strong>: Simple setup and operation for immediate results</li>
+<li><strong>Excellent Value</strong>: Competitive pricing with superior quality</li>
+<li><strong>Reliable Support</strong>: Comprehensive customer service and warranty</li>
+<li><strong>Versatile Design</strong>: Suitable for multiple applications and environments</li>
+</ul>
 
-<strong>What's inside</strong>
-• ${productData.ingredients || 'Premium materials and components'}
-• ${productData.features || 'Advanced features and functionality'}
-• ${productData.accessories || 'All necessary accessories included'}
+<h5>What's inside</h5>
+<ul>
+<li>${productData.ingredients || 'Premium materials and components'}</li>
+<li>${productData.features || 'Advanced features and functionality'}</li>
+<li>${productData.accessories || 'All necessary accessories included'}</li>
+</ul>
 
-<strong>How to use</strong>
-1. Unbox and inspect all components
-2. Follow the included setup instructions
-3. Configure according to your specific needs
-4. Test functionality before full deployment
-5. Contact support if you need assistance
+<h5>How to use</h5>
+<ol>
+<li>Unbox and inspect all components</li>
+<li>Follow the included setup instructions</li>
+<li>Configure according to your specific needs</li>
+<li>Test functionality before full deployment</li>
+<li>Contact support if you need assistance</li>
+</ol>
 
-<strong>Who should not use / precautions</strong>
-• Not suitable for children under 12 without adult supervision
-• Avoid exposure to extreme temperatures
-• Keep away from moisture and direct sunlight
-• Read all safety instructions before use
+<h5>Who should not use / Precautions</h5>
+<ul>
+<li>Not suitable for children under 12 without adult supervision</li>
+<li>Avoid exposure to extreme temperatures</li>
+<li>Keep away from moisture and direct sunlight</li>
+<li>Read all safety instructions before use</li>
+</ul>
 
-<strong>What you get</strong>
-• 1x ${title}
-• User manual and setup guide
-• ${productData.warranty || '30-day satisfaction guarantee'}
-• Customer support access
-• ${productData.bonus || 'Bonus accessories included'}
+<h5>What you get</h5>
+<ul>
+<li>1x ${title}</li>
+<li>User manual and setup guide</li>
+<li>${productData.warranty || '30-day satisfaction guarantee'}</li>
+<li>Customer support access</li>
+<li>${productData.bonus || 'Bonus accessories included'}</li>
+</ul>
 
-<strong>FAQ</strong>
+<h5>Frequently Asked Questions</h5>
 
-**Q: What's the warranty period?**
+<strong>Q: What's the warranty period?</strong><br>
 A: We offer a ${productData.warranty || '30-day'} satisfaction guarantee with full support.
 
-**Q: Is this suitable for commercial use?**
+<strong>Q: Is this suitable for commercial use?</strong><br>
 A: Yes, this product is designed for both personal and professional applications.
 
-**Q: What if I'm not satisfied?**
+<strong>Q: What if I'm not satisfied?</strong><br>
 A: We offer a hassle-free return policy within the warranty period.
 
-**Q: Do you offer bulk pricing?**
+<strong>Q: Do you offer bulk pricing?</strong><br>
 A: Yes, we have wholesale pricing available for bulk orders.
 
-**Q: How fast is shipping?**
+<strong>Q: How fast is shipping?</strong><br>
 A: Standard shipping is 3-5 business days, with expedited options available.`;
   }
 

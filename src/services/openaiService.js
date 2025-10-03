@@ -93,53 +93,71 @@ class OpenAIService {
 🔹 **Sale Price:** [Discounted price for promotion, e.g., $24.99] 
 🔹 **Wholesale Price:** [Bulk purchase pricing, e.g., $19.99]
 🔹 **Historic Sales Data:** [Ecommerce market analysis including: Amazon, eBay, Shopify stores, wholesale platforms, competitor pricing, seasonal trends, conversion rates, customer reviews, market demand. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: "Amazon (Dec 2024): $25-35, eBay (Nov 2024): $20-30, Shopify stores (Oct 2024): $28-40, Wholesale platforms (Sep 2024): $15-25"]
-🔹 **Product Description:** [Write a detailed ecommerce description in HTML format with these sections. Use <strong> tags for headings and <ul><li> tags for bullet points. NO markdown formatting - use HTML only.]
+🔹 **Product Description:** [Write a detailed ecommerce description in HTML format with these sections. Use H4 for main title and H5 for section headings. Use proper HTML list tags. NO markdown formatting - use HTML only.]
 
-<strong>What it does / Who it's for</strong>
+<h4>[Product Title]</h4>
+[Brief 1-2 sentence hook about the product and its benefits]
+
+<h5>What it does / Who it's for</h5>
 [2-3 sentences introducing the product and target audience]
 
-<strong>Product Details & Specifications</strong>
-[Description of what the product is, its features, materials, dimensions, specifications, and unique characteristics. Include ALL details visible in the images]
-
-<strong>Why choose this product?</strong>
+<h5>Why choose this product?</h5>
 <ul>
 <li><strong>Feature 1</strong>: Description of benefit</li>
 <li><strong>Feature 2</strong>: Description of benefit</li>
 <li><strong>Feature 3</strong>: Description of benefit</li>
+<li><strong>Feature 4</strong>: Description of benefit</li>
+<li><strong>Feature 5</strong>: Description of benefit</li>
 </ul>
 
-<strong>What's inside / What you get</strong>
+<h5>What's inside</h5>
 <ul>
-<li>Item 1</li>
-<li>Item 2</li>
-<li>Item 3</li>
+<li>Item 1 with details</li>
+<li>Item 2 with details</li>
+<li>Item 3 with details</li>
 </ul>
 
-<strong>How to use / Instructions</strong>
-[Simple, clear steps for product usage. If unknown, say "Follow included instructions or consult with a professional."]
+<h5>How to use</h5>
+<ol>
+<li>Step 1: Clear instruction</li>
+<li>Step 2: Clear instruction</li>
+<li>Step 3: Clear instruction</li>
+</ol>
 
-<strong>Who should not use / Important precautions</strong>
-[Safety block with any warnings, restrictions, age limits, or medical considerations]
-
-<strong>Quality & Trust indicators</strong>
-[Highlight any certifications, awards, brand reputation, warranty information, or quality guarantees]
-
-<strong>Perfect for / Ideal use cases</strong>
-[Specific scenarios, situations, or people who would benefit most from this product]
-
-<strong>Why buy from us / What makes us different</strong>
-[2-3 sentences about service, support, guarantees, or unique value proposition]
-
-<strong>FAQ</strong>
+<h5>Who should not use / Precautions</h5>
 <ul>
-<li><strong>Q: Question 1?</strong><br>A: Answer 1</li>
-<li><strong>Q: Question 2?</strong><br>A: Answer 2</li>
-<li><strong>Q: Question 3?</strong><br>A: Answer 3</li>
+<li>Safety warning 1</li>
+<li>Safety warning 2</li>
+<li>Safety warning 3</li>
 </ul>
+
+<h5>What you get</h5>
+<ul>
+<li>Format: [Product format]</li>
+<li>Pack Size: [Count or quantity]</li>
+<li>Additional items included</li>
+</ul>
+
+<h5>Frequently Asked Questions</h5>
+
+<strong>Q: Question 1?</strong><br>
+A: Answer 1
+
+<strong>Q: Question 2?</strong><br>
+A: Answer 2
+
+<strong>Q: Question 3?</strong><br>
+A: Answer 3
+
+<strong>Q: Question 4?</strong><br>
+A: Answer 4
+
+<strong>Q: Question 5?</strong><br>
+A: Answer 5
 
 🔹 **Product Tags:** [15-20 relevant ecommerce tags, comma-separated, focusing on product category, benefits, target audience, and SEO keywords]
 
-IMPORTANT: Write the description in HTML format only. Use <strong> tags for headings, <ul><li> tags for lists, and <br> tags for line breaks. Do NOT use markdown formatting like ## or **.`;
+IMPORTANT: Write the description in HTML format only. Use H4 for main title, H5 for section headings, proper <ul><li> and <ol><li> tags for lists, and <br> tags for line breaks. Do NOT use markdown formatting like ## or **.`;
   }
 
   /**
