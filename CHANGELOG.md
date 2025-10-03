@@ -1,6 +1,17 @@
 # Auviel Upload Tool - Complete Changelog
 
-## Version 2.1.0 - Enhanced UX & Currency System (Latest)
+## Version 2.20.0 - Version Update (Latest)
+
+**Release Date:** January 2025
+
+### 🔧 Version Management
+- **Version Bump**: Updated to version 2.20.0
+- **Package Update**: Updated package.json version number
+- **Changelog Update**: Added new version entry
+
+---
+
+## Version 2.1.0 - Enhanced UX & Currency System
 
 **Release Date:** January 2025
 
