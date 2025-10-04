@@ -214,17 +214,17 @@ class OpenAIService {
     let specificPricing = { regular: '$29.99', sale: '$24.99', wholesale: '$19.99' };
 
     if (productName.toLowerCase().includes('arthrotec')) {
-      specificDescription = `<h4>${productName}</h4>
+      specificDescription = `<h6>${productName}</h6>
 <p>This medication contains Diclofenac and Misoprostol, commonly used for arthritis pain relief. Please verify the exact dosage and quantity from the packaging.</p>
-<h5>What it does / Who it's for</h5>
+<h6>What it does / Who it's for</h6>
 <p>This medication is typically prescribed for arthritis and pain management. Please review the packaging for specific indications and usage instructions.</p>
-<h5>Why choose this product?</h5>
+<h6>Why choose this product?</h6>
 <ul>
 <li><strong>Prescription Medication</strong>: Requires valid prescription from healthcare provider</li>
 <li><strong>Quality Assured</strong>: Manufactured under strict pharmaceutical standards</li>
 <li><strong>Proven Formula</strong>: Contains established active ingredients</li>
 </ul>
-<h5>What's inside</h5>
+<h6>What's inside</h6>
 <ul>
 <li>Please check packaging for exact tablet count and dosage</li>
 <li>Verify expiration date and batch number</li>
@@ -232,17 +232,17 @@ class OpenAIService {
 </ul>`;
       specificPricing = { regular: '$45.99', sale: '$39.99', wholesale: '$32.99' };
     } else {
-      specificDescription = `<h4>${productName}</h4>
+      specificDescription = `<h6>${productName}</h6>
 <p>This product requires manual review for accurate listing details.</p>
-<h5>What it does / Who it's for</h5>
+<h6>What it does / Who it's for</h6>
 <p>Please review the product image to provide accurate details about this item.</p>
-<h5>Why choose this product?</h5>
+<h6>Why choose this product?</h6>
 <ul>
 <li><strong>Quality</strong>: Please verify product quality and specifications</li>
 <li><strong>Value</strong>: Competitive pricing based on market research</li>
 <li><strong>Reliability</strong>: Trusted product from established sources</li>
 </ul>
-<h5>What's inside</h5>
+<h6>What's inside</h6>
 <ul>
 <li>Product details need manual verification</li>
 <li>Please check packaging for complete contents</li>
@@ -368,15 +368,15 @@ After transcribing all visible text, format it as an ecommerce product listing u
 🔹 **Sale Price:** [Discounted price for promotion, e.g., $24.99] 
 🔹 **Wholesale Price:** [Bulk purchase pricing, e.g., $19.99]
 🔹 **Historic Sales Data:** [Ecommerce market analysis including: Amazon, eBay, Shopify stores, wholesale platforms, competitor pricing, seasonal trends, conversion rates, customer reviews, market demand. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: "Amazon (Dec 2024): $25-35, eBay (Nov 2024): $20-30, Shopify stores (Oct 2024): $28-40, Wholesale platforms (Sep 2024): $15-25"]
-🔹 **Product Description:** [Write a detailed ecommerce description in HTML format with these sections. Use H4 for main title and H5 for section headings. Use proper HTML list tags. NO markdown formatting - use HTML only.]
+🔹 **Product Description:** [Write a detailed ecommerce description in HTML format with these sections. Use H6 for all headings. Use proper HTML list tags. NO markdown formatting - use HTML only.]
 
-<h4>[Product Title]</h4>
+<h6>[Product Title]</h6>
 [Brief 1-2 sentence hook about the product and its benefits]
 
-<h5>What it does / Who it's for</h5>
+<h6>What it does / Who it's for</h6>
 [2-3 sentences introducing the product and target audience]
 
-<h5>Why choose this product?</h5>
+<h6>Why choose this product?</h6>
 <ul>
 <li><strong>Feature 1</strong>: Description of benefit</li>
 <li><strong>Feature 2</strong>: Description of benefit</li>
@@ -385,35 +385,35 @@ After transcribing all visible text, format it as an ecommerce product listing u
 <li><strong>Feature 5</strong>: Description of benefit</li>
 </ul>
 
-<h5>What's inside</h5>
+<h6>What's inside</h6>
 <ul>
 <li>Item 1 with details</li>
 <li>Item 2 with details</li>
 <li>Item 3 with details</li>
 </ul>
 
-<h5>How to use</h5>
+<h6>How to use</h6>
 <ol>
 <li>Step 1: Clear instruction</li>
 <li>Step 2: Clear instruction</li>
 <li>Step 3: Clear instruction</li>
 </ol>
 
-<h5>Who should not use / Precautions</h5>
+<h6>Who should not use / Precautions</h6>
 <ul>
 <li>Safety warning 1</li>
 <li>Safety warning 2</li>
 <li>Safety warning 3</li>
 </ul>
 
-<h5>What you get</h5>
+<h6>What you get</h6>
 <ul>
 <li>Format: [Product format]</li>
 <li>Pack Size: [Count or quantity]</li>
 <li>Additional items included</li>
 </ul>
 
-<h5>Frequently Asked Questions</h5>
+<h6>Frequently Asked Questions</h6>
 
 <strong>Q: Question 1?</strong><br>
 A: Answer 1
@@ -432,7 +432,7 @@ A: Answer 5
 
 🔹 **Product Tags:** [15-20 relevant ecommerce tags, comma-separated, focusing on product category, benefits, target audience, and SEO keywords]
 
-IMPORTANT: Write the description in HTML format only. Use H4 for main title, H5 for section headings, proper <ul><li> and <ol><li> tags for lists, and <br> tags for line breaks. Do NOT use markdown formatting like ## or **.`;
+IMPORTANT: Write the description in HTML format only. Use H6 for all headings, proper <ul><li> and <ol><li> tags for lists, and <br> tags for line breaks. Do NOT use markdown formatting like ## or **.`;
   }
 
   /**

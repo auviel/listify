@@ -186,8 +186,8 @@ function convertMarkdownToHTML (text) {
 
   // Convert markdown to HTML for plain text
   // Convert headers
-  html = html.replace(/^# (.*$)/gim, '<h4>$1</h4>');
-  html = html.replace(/^## (.*$)/gim, '<h5>$1</h5>');
+  html = html.replace(/^# (.*$)/gim, '<h6>$1</h6>');
+  html = html.replace(/^## (.*$)/gim, '<h6>$1</h6>');
   html = html.replace(/^### (.*$)/gim, '<h6>$1</h6>');
   html = html.replace(/^#### (.*$)/gim, '<strong>$1</strong>');
 

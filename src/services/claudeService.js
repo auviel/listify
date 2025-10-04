@@ -183,15 +183,15 @@ After transcribing all visible text, format it as an ecommerce product listing u
 🔹 **Sale Price:** [Discounted price for promotion, e.g., $24.99] 
 🔹 **Wholesale Price:** [Bulk purchase pricing, e.g., $19.99]
 🔹 **Historic Sales Data:** [Ecommerce market analysis including: Amazon, eBay, Shopify stores, wholesale platforms, competitor pricing, seasonal trends, conversion rates, customer reviews, market demand. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: "Amazon (Dec 2024): $25-35, eBay (Nov 2024): $20-30, Shopify stores (Oct 2024): $28-40, Wholesale platforms (Sep 2024): $15-25"]
-🔹 **Product Description:** [Write a detailed ecommerce description in HTML format with these sections. Use H4 for main title and H5 for section headings. Use proper HTML list tags. NO markdown formatting - use HTML only.]
+🔹 **Product Description:** [Write a detailed ecommerce description in HTML format with these sections. Use H6 for all headings. Use proper HTML list tags. NO markdown formatting - use HTML only.]
 
-<h4>[Product Title]</h4>
+<h6>[Product Title]</h6>
 [Brief 1-2 sentence hook about the product and its benefits]
 
-<h5>What it does / Who it's for</h5>
+<h6>What it does / Who it's for</h6>
 [2-3 sentences introducing the product and target audience]
 
-<h5>Why choose this product?</h5>
+<h6>Why choose this product?</h6>
 <ul>
 <li><strong>Feature 1</strong>: Description of benefit</li>
 <li><strong>Feature 2</strong>: Description of benefit</li>
@@ -200,7 +200,7 @@ After transcribing all visible text, format it as an ecommerce product listing u
 <li><strong>Feature 5</strong>: Description of benefit</li>
 </ul>
 
-<h5>What's inside</h5>
+<h6>What's inside</h6>
 <ul>
 <li>Item 1</li>
 <li>Item 2</li>
@@ -312,21 +312,21 @@ After extracting all information, format it as a health product listing using th
 🔹 **Sale Price:** [Discounted price for promotion, e.g., $39.99] 
 🔹 **Wholesale Price:** [Bulk purchase pricing, e.g., $32.99]
 🔹 **Historic Sales Data:** [Pharmaceutical market analysis including: pharmacy chains, online pharmacies, wholesale distributors, insurance formularies, generic vs brand pricing, seasonal trends, regulatory changes. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Example: "CVS Pharmacy (Dec 2024): $42-48, Walgreens (Nov 2024): $40-46, Online Pharmacies (Oct 2024): $38-44, Wholesale (Sep 2024): $30-36"]
-🔹 **Product Description:** [Write a detailed pharmaceutical product description in HTML format with these sections. Use H4 for main title and H5 for section headings. Use proper HTML list tags. NO markdown formatting - use HTML only.]
+🔹 **Product Description:** [Write a detailed pharmaceutical product description in HTML format with these sections. Use H6 for all headings. Use proper HTML list tags. NO markdown formatting - use HTML only.]
 
-<h4>[Product Name]</h4>
+<h6>[Product Name]</h6>
 [Brief description of the medication and its primary use]
 
-<h5>Active Ingredients</h5>
+<h6>Active Ingredients</h6>
 [List the active ingredients and their dosages as shown on packaging]
 
-<h5>Indications</h5>
+<h6>Indications</h6>
 [What this medication is used for, based on packaging information]
 
-<h5>Dosage & Administration</h5>
+<h6>Dosage & Administration</h6>
 [How to take this medication, based on packaging instructions]
 
-<h5>Important Information</h5>
+<h6>Important Information</h6>
 <ul>
 <li><strong>Prescription Required</strong>: This medication requires a valid prescription</li>
 <li><strong>Storage</strong>: Store as directed on packaging</li>
@@ -334,7 +334,7 @@ After extracting all information, format it as a health product listing using th
 <li><strong>Consult Healthcare Provider</strong>: Always consult with your doctor or pharmacist</li>
 </ul>
 
-<h5>Safety Information</h5>
+<h6>Safety Information</h6>
 [Any warnings, contraindications, or safety information visible on packaging]
 
 🔹 **Product Tags:** [Comma-separated tags for SEO and filtering]`;

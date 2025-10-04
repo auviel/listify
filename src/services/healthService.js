@@ -63,18 +63,18 @@ class HealthService {
         salePrice: '$39.99',
         wholesalePrice: '$32.99',
         historicSalesData: 'Pharmaceutical market research data will be included here.',
-        description: `<h4>${productName}</h4>
+        description: `<h6>${productName}</h6>
 <p>This medication requires a valid prescription from a healthcare provider. Please consult with your doctor or pharmacist before use.</p>
-<h5>Active Ingredients</h5>
+<h6>Active Ingredients</h6>
 <p>Please check the packaging for exact active ingredients and dosages.</p>
-<h5>Important Information</h5>
+<h6>Important Information</h6>
 <ul>
 <li><strong>Prescription Required</strong>: This medication requires a valid prescription</li>
 <li><strong>Storage</strong>: Store as directed on packaging</li>
 <li><strong>Expiration</strong>: Check expiration date before use</li>
 <li><strong>Consult Healthcare Provider</strong>: Always consult with your doctor or pharmacist</li>
 </ul>
-<h5>Safety Information</h5>
+<h6>Safety Information</h6>
 <p>Please read all packaging information and consult with your healthcare provider before use.</p>`,
         tags: 'pharmaceutical, medication, prescription, health, medication-product'
       },
@@ -121,21 +121,21 @@ After extracting all information, format it as a health product listing using th
 🔹 **Sale Price:** [Discounted price for promotion, e.g., $39.99] 
 🔹 **Wholesale Price:** [Bulk purchase pricing, e.g., $32.99]
 🔹 **Historic Sales Data:** [Pharmaceutical market analysis including: pharmacy chains, online pharmacies, wholesale distributors, insurance formularies, generic vs brand pricing, seasonal trends, regulatory changes. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Example: "CVS Pharmacy (Dec 2024): $42-48, Walgreens (Nov 2024): $40-46, Online Pharmacies (Oct 2024): $38-44, Wholesale (Sep 2024): $30-36"]
-🔹 **Product Description:** [Write a detailed pharmaceutical product description in HTML format with these sections. Use H4 for main title and H5 for section headings. Use proper HTML list tags. NO markdown formatting - use HTML only.]
+🔹 **Product Description:** [Write a detailed pharmaceutical product description in HTML format with these sections. Use H6 for all headings. Use proper HTML list tags. NO markdown formatting - use HTML only.]
 
-<h4>[Product Name]</h4>
+<h6>[Product Name]</h6>
 [Brief description of the medication and its primary use]
 
-<h5>Active Ingredients</h5>
+<h6>Active Ingredients</h6>
 [List the active ingredients and their dosages as shown on packaging]
 
-<h5>Indications</h5>
+<h6>Indications</h6>
 [What this medication is used for, based on packaging information]
 
-<h5>Dosage & Administration</h5>
+<h6>Dosage & Administration</h6>
 [How to take this medication, based on packaging instructions]
 
-<h5>Important Information</h5>
+<h6>Important Information</h6>
 <ul>
 <li><strong>Prescription Required</strong>: This medication requires a valid prescription</li>
 <li><strong>Storage</strong>: Store as directed on packaging</li>
@@ -143,13 +143,13 @@ After extracting all information, format it as a health product listing using th
 <li><strong>Consult Healthcare Provider</strong>: Always consult with your doctor or pharmacist</li>
 </ul>
 
-<h5>Package Contents</h5>
+<h6>Package Contents</h6>
 <ul>
 <li>[Exact quantity and form as shown on packaging]</li>
 <li>[Any additional items included]</li>
 </ul>
 
-<h5>Safety Information</h5>
+<h6>Safety Information</h6>
 [Any warnings, contraindications, or safety information visible on packaging]
 
 🔹 **Product Tags:** pharmaceutical, medication, prescription, health, [active-ingredient], [brand-name], [dosage-strength]`;

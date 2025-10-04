@@ -117,12 +117,12 @@ Now produce the content.`;
     const category = productData.category || 'item';
     const brand = productData.brand || 'Brand';
 
-    return `<h4>${title}</h4>
+    return `<h6>${title}</h6>
 
-<h5>What it does / Who it's for</h5>
+<h6>What it does / Who it's for</h6>
 This ${category} delivers exceptional performance and reliability for ${productData.audience || 'everyday use'}. Perfect for ${productData.useCase || 'professional and personal applications'}.
 
-<h5>Why choose ${brand} ${title}?</h5>
+<h6>Why choose ${brand} ${title}?</h6>
 <ul>
 <li><strong>Quality Materials</strong>: Built with high-grade materials for lasting performance</li>
 <li><strong>Proven Results</strong>: Trusted by thousands of satisfied customers</li>
@@ -132,14 +132,14 @@ This ${category} delivers exceptional performance and reliability for ${productD
 <li><strong>Versatile Design</strong>: Suitable for multiple applications and environments</li>
 </ul>
 
-<h5>What's inside</h5>
+<h6>What's inside</h6>
 <ul>
 <li>${productData.ingredients || 'Quality materials and components'}</li>
 <li>${productData.features || 'Advanced features and functionality'}</li>
 <li>${productData.accessories || 'All necessary accessories included'}</li>
 </ul>
 
-<h5>How to use</h5>
+<h6>How to use</h6>
 <ol>
 <li>Unbox and inspect all components</li>
 <li>Follow the included setup instructions</li>
@@ -148,7 +148,7 @@ This ${category} delivers exceptional performance and reliability for ${productD
 <li>Contact support if you need assistance</li>
 </ol>
 
-<h5>Who should not use / Precautions</h5>
+<h6>Who should not use / Precautions</h6>
 <ul>
 <li>Not suitable for children under 12 without adult supervision</li>
 <li>Avoid exposure to extreme temperatures</li>
@@ -156,7 +156,7 @@ This ${category} delivers exceptional performance and reliability for ${productD
 <li>Read all safety instructions before use</li>
 </ul>
 
-<h5>What you get</h5>
+<h6>What you get</h6>
 <ul>
 <li>1x ${title}</li>
 <li>User manual and setup guide</li>
@@ -165,7 +165,7 @@ This ${category} delivers exceptional performance and reliability for ${productD
 <li>${productData.bonus || 'Bonus accessories included'}</li>
 </ul>
 
-<h5>Frequently Asked Questions</h5>
+<h6>Frequently Asked Questions</h6>
 
 <strong>Q: What's the warranty period?</strong><br>
 A: We offer a ${productData.warranty || '30-day'} satisfaction guarantee with full support.
@@ -211,7 +211,7 @@ A: Standard shipping is 3-5 business days, with expedited options available.`;
   // Generate error description when AI analysis fails
   generateErrorDescription() {
     return `<div class="error-message" style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 16px; margin: 16px 0;">
-      <h4 style="color: #dc2626; margin: 0 0 8px 0;">⚠️ Unable to Analyze Product</h4>
+      <h6 style="color: #dc2626; margin: 0 0 8px 0;">⚠️ Unable to Analyze Product</h6>
       <p style="color: #7f1d1d; margin: 0 0 12px 0;">We couldn't properly analyze your uploaded images. This might be due to:</p>
       <ul style="color: #7f1d1d; margin: 0; padding-left: 20px;">
         <li>Image quality is too low or blurry</li>
