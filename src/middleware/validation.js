@@ -69,7 +69,7 @@ class ValidationMiddleware {
    * Validate business type
    */
   static validateBusinessType (req, res, next) {
-    const validTypes = ['auction', 'ecommerce', 'autos'];
+    const validTypes = ['auction', 'ecommerce', 'autos', 'health'];
     const businessType = req.body.businessType || 'auction';
 
     if (!validTypes.includes(businessType)) {

@@ -19,6 +19,15 @@ const config = {
     maxRetries: 3
   },
 
+  // Claude Configuration
+  claude: {
+    apiKey: process.env.CLAUDE_API_KEY,
+    model: process.env.CLAUDE_MODEL || 'claude-3-5-haiku-20241022', // Correct model name from docs
+    maxTokens: parseInt(process.env.CLAUDE_MAX_TOKENS) || 2000,
+    timeout: 120000, // 2 minutes
+    maxRetries: 3
+  },
+
   // File Upload Configuration
   upload: {
     maxFileSize: parseInt(process.env.MAX_FILE_SIZE) || 20 * 1024 * 1024, // 20MB

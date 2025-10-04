@@ -1,4 +1,5 @@
 const OpenAIService = require('../services/openaiService');
+const HealthService = require('../services/healthService');
 const ImageService = require('../services/imageService');
 const config = require('../config');
 
@@ -8,6 +9,7 @@ const config = require('../config');
 class ListingController {
   constructor () {
     this.openaiService = new OpenAIService();
+    this.healthService = new HealthService();
     this.imageService = new ImageService();
   }
 
@@ -60,12 +62,34 @@ class ListingController {
       // Get business type
       const businessType = req.businessType || 'auction';
 
-      // Generate listing using OpenAI
-      const result = await this.openaiService.generateListing(
-        processedImages,
-        businessType,
-        req.body.aiPrompt
-      );
+      // Generate listing using appropriate service
+      let result;
+      if (businessType === 'health') {
+        // Use Health Service (Claude) for health/pharmaceutical products
+        try {
+          result = await this.healthService.generateListing(
+            processedImages,
+            req.body.aiPrompt
+          );
+        } catch (healthError) {
+          console.error(`[${requestId}] Health service error:`, healthError);
+          return res.status(500).json({
+            success: false,
+            error: 'Health analysis service error',
+            details: healthError.message,
+            requestId,
+            timestamp: new Date().toISOString()
+          });
+        }
+      } else {
+        // Use OpenAI Service for other business types
+        result = await this.openaiService.generateListing(
+          processedImages,
+          businessType,
+          req.body.aiPrompt,
+          req.files // Pass original files for fallback filename extraction
+        );
+      }
 
       // Calculate processing time
       const processingTime = Date.now() - startTime;

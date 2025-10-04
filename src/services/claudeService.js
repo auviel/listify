@@ -1,0 +1,408 @@
+const Anthropic = require('@anthropic-ai/sdk');
+const config = require('../config');
+
+class ClaudeService {
+  constructor() {
+    this.client = new Anthropic({
+      apiKey: config.claude.apiKey
+    });
+  }
+
+  /**
+   * Generate product listing using Claude
+   * @param {Array} images - Array of image data (base64)
+   * @param {string} businessType - Type of business (auction, ecommerce, autos)
+   * @param {string} prompt - Custom prompt (optional)
+   * @returns {Promise<Object>} Generated listing data
+   */
+  async generateListing(images, businessType = 'ecommerce', prompt = null) {
+    try {
+      console.log(`[Claude] Generating listing for ${businessType} with ${images.length} images`);
+      
+      // Use custom prompt or generate default based on business type
+      const finalPrompt = prompt || this.generatePrompt(businessType, images.length);
+      console.log(`[Claude] Using prompt length: ${finalPrompt.length} characters`);
+
+      // Convert images to Claude format
+      const claudeImages = await this.convertImagesToClaudeFormat(images);
+      console.log(`[Claude] Converted ${claudeImages.length} images to Claude format`);
+
+      const completion = await this.client.messages.create({
+        model: config.claude.model,
+        max_tokens: config.claude.maxTokens,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: finalPrompt },
+              ...claudeImages
+            ]
+          }
+        ]
+      });
+
+      const response = completion.content[0].text;
+      console.log(`[Claude] Response length: ${response.length} characters`);
+      console.log(`[Claude] Response preview: ${response.substring(0, 200)}...`);
+
+      // Parse the response using the same parser as OpenAI
+      const sections = this.parseResponse(response, businessType);
+      console.log(`[Claude] Parsed sections:`, {
+        title: sections.title,
+        description: sections.description?.substring(0, 100) + '...',
+        hasTitle: !!sections.title,
+        hasDescription: !!sections.description
+      });
+
+      return {
+        success: true,
+        data: sections,
+        usage: completion.usage,
+        requestId: this.generateRequestId(),
+        modelUsed: config.claude.model
+      };
+    } catch (error) {
+      console.error(`[Claude] Error:`, error.message);
+      throw this.handleClaudeError(error);
+    }
+  }
+
+  /**
+   * Convert images to Claude format (base64)
+   */
+  async convertImagesToClaudeFormat(images) {
+    const convertedImages = [];
+    
+    for (const image of images) {
+      if (image.image_url && image.image_url.url) {
+        const url = image.image_url.url;
+        
+        // If it's already base64, extract the data
+        if (url.startsWith('data:')) {
+          const [header, data] = url.split(',');
+          const mediaType = header.match(/data:([^;]+)/)[1];
+          
+          convertedImages.push({
+            type: 'image',
+            source: {
+              type: 'base64',
+              media_type: mediaType,
+              data: data
+            }
+          });
+        } else {
+          // If it's a blob URL, we need to convert it to base64
+          console.log(`[Claude] Converting blob URL to base64: ${url}`);
+          try {
+            const base64Data = await this.convertBlobUrlToBase64(url);
+            convertedImages.push({
+              type: 'image',
+              source: {
+                type: 'base64',
+                media_type: 'image/jpeg',
+                data: base64Data
+              }
+            });
+          } catch (error) {
+            console.error(`[Claude] Failed to convert blob URL to base64:`, error.message);
+            // Skip this image if conversion fails
+            continue;
+          }
+        }
+      }
+    }
+    
+    return convertedImages;
+  }
+
+  /**
+   * Convert blob URL to base64
+   */
+  async convertBlobUrlToBase64(blobUrl) {
+    try {
+      // Fetch the blob URL
+      const response = await fetch(blobUrl);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch blob: ${response.status}`);
+      }
+      
+      // Get the buffer
+      const buffer = await response.arrayBuffer();
+      
+      // Convert to base64
+      const base64 = Buffer.from(buffer).toString('base64');
+      
+      console.log(`[Claude] Successfully converted blob URL to base64 (${base64.length} chars)`);
+      return base64;
+    } catch (error) {
+      console.error(`[Claude] Error converting blob URL to base64:`, error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Generate prompt based on business type
+   */
+  generatePrompt(businessType, imageCount) {
+    const imageText = imageCount === 1 ? 'this image' : `these ${imageCount} images`;
+
+    switch (businessType) {
+      case 'ecommerce':
+        return this.generateEcommercePrompt(imageText);
+      case 'autos':
+        return this.generateAutosPrompt(imageText);
+      default:
+        return this.generateAuctionPrompt(imageText);
+    }
+  }
+
+  /**
+   * Generate ecommerce prompt for Claude
+   */
+  generateEcommercePrompt(imageText) {
+    return `You are an OCR (Optical Character Recognition) specialist. Your task is to read and transcribe all visible text from product packaging images.
+
+OCR TASK: Read all visible text from ${imageText} and transcribe it exactly as it appears.
+
+REQUIRED TEXT EXTRACTION:
+- Read every word, number, and symbol visible on the packaging
+- Transcribe product names, dosages, quantities, and ingredients exactly as written
+- Include any regulatory text, warnings, or other visible information
+- Preserve the exact spelling and formatting of all text
+
+IMPORTANT: This is purely a text reading and transcription task. You are not providing any advice, recommendations, or medical information. You are simply reading text that is visible on the packaging.
+
+After transcribing all visible text, format it as an ecommerce product listing using this exact format:
+
+🔹 **Title:** [SEO-optimized product title, max 60 chars]
+🔹 **Regular Price:** [Standard retail price based on market research, e.g., $29.99]
+🔹 **Sale Price:** [Discounted price for promotion, e.g., $24.99] 
+🔹 **Wholesale Price:** [Bulk purchase pricing, e.g., $19.99]
+🔹 **Historic Sales Data:** [Ecommerce market analysis including: Amazon, eBay, Shopify stores, wholesale platforms, competitor pricing, seasonal trends, conversion rates, customer reviews, market demand. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: "Amazon (Dec 2024): $25-35, eBay (Nov 2024): $20-30, Shopify stores (Oct 2024): $28-40, Wholesale platforms (Sep 2024): $15-25"]
+🔹 **Product Description:** [Write a detailed ecommerce description in HTML format with these sections. Use H4 for main title and H5 for section headings. Use proper HTML list tags. NO markdown formatting - use HTML only.]
+
+<h4>[Product Title]</h4>
+[Brief 1-2 sentence hook about the product and its benefits]
+
+<h5>What it does / Who it's for</h5>
+[2-3 sentences introducing the product and target audience]
+
+<h5>Why choose this product?</h5>
+<ul>
+<li><strong>Feature 1</strong>: Description of benefit</li>
+<li><strong>Feature 2</strong>: Description of benefit</li>
+<li><strong>Feature 3</strong>: Description of benefit</li>
+<li><strong>Feature 4</strong>: Description of benefit</li>
+<li><strong>Feature 5</strong>: Description of benefit</li>
+</ul>
+
+<h5>What's inside</h5>
+<ul>
+<li>Item 1</li>
+<li>Item 2</li>
+<li>Item 3</li>
+</ul>
+
+🔹 **Product Tags:** [Comma-separated tags for SEO and filtering]`;
+  }
+
+  /**
+   * Generate auction prompt for Claude
+   */
+  generateAuctionPrompt(imageText) {
+    return `You are an OCR specialist. Read all visible text from ${imageText} and create an auction listing.
+
+OCR TASK: Read all visible text from ${imageText} and transcribe it exactly as it appears.
+
+After transcribing all visible text, format it as an auction listing using this exact format:
+
+🔹 **Title:** [SEO-optimized title, max 60 chars]
+🔹 **Starting Bid:** [Competitive starting price based on market research, e.g., $15.00]
+🔹 **Reserve Price:** [Fair reserve price based on market data, e.g., $25.00] 
+🔹 **Buy Now Price:** [Attractive buy-now price based on market analysis, e.g., $45.00]
+🔹 **Historic Sales Data:** [Comprehensive market research including: eBay completed listings (last 6 months), Heritage Auctions, LiveAuctioneers, Sotheby's, international auction houses, similar condition/age/rarity items, seasonal trends, market fluctuations. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: "eBay (Dec 2024): $28-45, Heritage Auctions (Nov 2024): $35-60, LiveAuctioneers (Oct 2024): $22-38, Sotheby's (Sep 2024): $40-55"]
+🔹 **Product Description:** [Write a detailed description in HTML format with these sections. Use <strong> tags for headings and <ul><li> tags for bullet points. NO markdown formatting - use HTML only.]
+
+<strong>Introduction</strong>
+[2-3 sentences introducing the product]
+
+<strong>Product Details</strong>
+[Describe what the product is, its features, materials, dimensions]
+
+<strong>Historical Significance</strong>
+[Explain the historical or cultural importance]
+
+<strong>Condition & Authenticity</strong>
+[Describe the condition, any wear, authenticity markers]
+
+<strong>Provenance</strong>
+[Any known history or previous ownership]
+
+🔹 **Product Tags:** [Comma-separated tags for SEO and filtering]`;
+  }
+
+  /**
+   * Generate autos prompt for Claude
+   */
+  generateAutosPrompt(imageText) {
+    return `You are an OCR specialist. Read all visible text from ${imageText} and create an automotive listing.
+
+OCR TASK: Read all visible text from ${imageText} and transcribe it exactly as it appears.
+
+After transcribing all visible text, format it as an automotive listing using this exact format:
+
+🔹 **Title:** [SEO-optimized vehicle title, max 60 chars]
+🔹 **Market Value:** [Current market value based on research, e.g., $15,000]
+🔹 **Asking Price:** [Competitive asking price, e.g., $18,500] 
+🔹 **Trade Value:** [Trade-in value estimate, e.g., $12,000]
+🔹 **Historic Sales Data:** [Automotive market analysis including: AutoTrader, Cars.com, CarGurus, KBB, Edmunds, recent sales data, similar vehicles, condition factors, mileage impact, seasonal trends. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: "AutoTrader (Dec 2024): $14,000-18,000, Cars.com (Nov 2024): $15,500-19,000, CarGurus (Oct 2024): $13,000-17,000, KBB (Sep 2024): $15,000-20,000"]
+🔹 **Product Description:** [Write a detailed automotive description in HTML format with these sections. Use <strong> tags for headings and <ul><li> tags for bullet points. NO markdown formatting - use HTML only.]
+
+<strong>Vehicle Overview</strong>
+[2-3 sentences introducing the vehicle and its key features]
+
+<strong>Vehicle Details</strong>
+[Describe the vehicle specifications, features, condition, mileage, history]
+
+<strong>Performance & Features</strong>
+<ul>
+<li><strong>Feature 1</strong>: Description</li>
+<li><strong>Feature 2</strong>: Description</li>
+<li><strong>Feature 3</strong>: Description</li>
+</ul>
+
+<strong>Condition & History</strong>
+[Describe the vehicle's condition, any accidents, service history]
+
+<strong>Why This Vehicle?</strong>
+[Highlight unique selling points and value proposition]
+
+🔹 **Product Tags:** [Comma-separated tags for SEO and filtering]`;
+  }
+
+  /**
+   * Parse Claude's structured response format
+   */
+  parseResponse(response, businessType) {
+    console.log(`[Claude] Parsing response for ${businessType}`);
+    
+    const sections = {
+      title: 'Product Title',
+      description: 'Product description will be generated here.',
+      regularPrice: '$0.00',
+      salePrice: '$0.00',
+      wholesalePrice: '$0.00',
+      historicSalesData: 'Market data will be included here.',
+      tags: 'product, listing'
+    };
+
+    try {
+      // Parse title
+      const titleMatch = response.match(/🔹\s*\*\*Title:\*\*\s*(.+?)(?=\n|$)/);
+      if (titleMatch && titleMatch[1]) {
+        sections.title = titleMatch[1].trim();
+      }
+
+      // Parse regular price
+      const regularPriceMatch = response.match(/🔹\s*\*\*Regular Price:\*\*\s*(.+?)(?=\n|$)/);
+      if (regularPriceMatch && regularPriceMatch[1]) {
+        sections.regularPrice = regularPriceMatch[1].trim();
+      }
+
+      // Parse sale price
+      const salePriceMatch = response.match(/🔹\s*\*\*Sale Price:\*\*\s*(.+?)(?=\n|$)/);
+      if (salePriceMatch && salePriceMatch[1]) {
+        sections.salePrice = salePriceMatch[1].trim();
+      }
+
+      // Parse wholesale price
+      const wholesalePriceMatch = response.match(/🔹\s*\*\*Wholesale Price:\*\*\s*(.+?)(?=\n|$)/);
+      if (wholesalePriceMatch && wholesalePriceMatch[1]) {
+        sections.wholesalePrice = wholesalePriceMatch[1].trim();
+      }
+
+      // Parse historic sales data
+      const historicSalesMatch = response.match(/🔹\s*\*\*Historic Sales Data:\*\*\s*([\s\S]+?)(?=🔹|$)/);
+      if (historicSalesMatch && historicSalesMatch[1]) {
+        sections.historicSalesData = historicSalesMatch[1].trim();
+      }
+
+      // Parse product description
+      const descriptionMatch = response.match(/🔹\s*\*\*Product Description:\*\*\s*([\s\S]+?)(?=🔹|$)/);
+      if (descriptionMatch && descriptionMatch[1]) {
+        sections.description = descriptionMatch[1].trim();
+      }
+
+      // Parse tags
+      const tagsMatch = response.match(/🔹\s*\*\*Product Tags:\*\*\s*(.+?)(?=\n|$)/);
+      if (tagsMatch && tagsMatch[1]) {
+        sections.tags = tagsMatch[1].trim();
+      }
+
+      // For health/pharmaceutical products, add specific fields
+      if (businessType === 'health') {
+        sections.category = 'pharmaceutical';
+        sections.brand = this.extractBrandFromTitle(sections.title);
+      }
+
+      console.log(`[Claude] Successfully parsed response:`, {
+        title: sections.title,
+        hasDescription: !!sections.description,
+        regularPrice: sections.regularPrice,
+        salePrice: sections.salePrice
+      });
+
+      return sections;
+    } catch (error) {
+      console.error(`[Claude] Error parsing response:`, error.message);
+      return sections; // Return fallback data
+    }
+  }
+
+  /**
+   * Extract brand name from product title
+   */
+  extractBrandFromTitle(title) {
+    if (!title || title === 'Product Title') return 'Brand';
+    
+    // Common pharmaceutical brand patterns
+    const brandPatterns = [
+      /^([A-Z][a-z]+)\s/,  // First word starting with capital
+      /^([A-Z]+)\s/,       // All caps word
+      /^([A-Z][a-z]+[A-Z][a-z]+)\s/  // CamelCase word
+    ];
+    
+    for (const pattern of brandPatterns) {
+      const match = title.match(pattern);
+      if (match && match[1]) {
+        return match[1];
+      }
+    }
+    
+    return 'Brand';
+  }
+
+  /**
+   * Handle Claude errors
+   */
+  handleClaudeError(error) {
+    if (error.status === 401) {
+      return new Error('Invalid Claude API key');
+    } else if (error.status === 429) {
+      return new Error('Claude API rate limit exceeded');
+    } else if (error.status === 500) {
+      return new Error('Claude API server error');
+    } else {
+      return new Error(`Claude API error: ${error.message}`);
+    }
+  }
+
+  /**
+   * Generate request ID
+   */
+  generateRequestId() {
+    return Math.random().toString(36).substring(2, 15);
+  }
+}
+
+module.exports = ClaudeService;

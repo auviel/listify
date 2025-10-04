@@ -723,6 +723,10 @@ async function generateListing(retryCount = 0) {
       console.log('Description:', result.data?.description);
       console.log('Title length:', result.data?.title?.length);
       console.log('Description length:', result.data?.description?.length);
+      console.log('Model used:', result.modelUsed || 'unknown');
+      
+      // Store model used for display
+      window.lastModelUsed = result.modelUsed;
 
       // Check if we got meaningful content (not just fallback values)
       const hasValidContent = checkValidContent(result.data, currentTab);
@@ -835,6 +839,12 @@ function populateResults(sections) {
   const titleElement = document.getElementById('titleContent');
   if (titleElement) {
     titleElement.textContent = sections.title || 'Product Title';
+  }
+
+  // Show model used (if available)
+  if (window.lastModelUsed) {
+    console.log(`✅ Generated using ${window.lastModelUsed}`);
+    // You could add a small indicator in the UI here if desired
   }
 
   // Pricing - use appropriate processor
@@ -1427,6 +1437,15 @@ function updateUIForTab(tab) {
 
     // Update pricing section for auction
     auctionProcessor.updateUI();
+  } else if (tab === 'health') {
+    // Update upload section text for health/pharmaceutical
+    if (uploadTitle) uploadTitle.textContent = 'Upload Medication Images';
+    if (uploadSubtitle)
+      uploadSubtitle.textContent =
+        'Upload medication packaging photos to generate accurate pharmaceutical listings with proper dosage, ingredients, and safety information.';
+
+    // Update pricing section for health (use ecommerce processor for now)
+    ecommerceProcessor.updateUI();
   } else if (tab === 'autos') {
     // Show coming soon message for autos
     showToast('Autos functionality coming soon!', 'info');
