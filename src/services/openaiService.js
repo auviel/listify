@@ -257,6 +257,9 @@ IMPORTANT: Write the description in HTML format only. Use <strong> tags for head
           sections.historicSalesData = jsonData.historic_sales_data || 'Ecommerce market research data will be included here.';
           sections.description = jsonData.description_markdown || 'Product description will be generated here.';
           sections.tags = Array.isArray(jsonData.tags) ? jsonData.tags.join(', ') : 'product, item, listing';
+          
+          // Add validation flag to indicate if this is fallback data
+          sections.isFallbackData = this.isFallbackData(sections);
         } else {
           // Use regex patterns for the actual format the AI returns
           const patterns = {
@@ -426,6 +429,36 @@ IMPORTANT: Write the description in HTML format only. Use <strong> tags for head
    */
   generateRequestId () {
     return Math.random().toString(36).substr(2, 9);
+  }
+
+  /**
+   * Check if the response contains fallback/mock data
+   * @param {Object} sections - Parsed response sections
+   * @returns {boolean} True if contains fallback data
+   */
+  isFallbackData (sections) {
+    if (!sections || typeof sections !== 'object') {
+      return true;
+    }
+
+    // Check for common fallback patterns
+    const hasFallbackTitle = sections.title === 'Product Title' || 
+      sections.title === 'Product' ||
+      sections.title === 'Premium Product' ||
+      sections.title === 'Vintage Item' ||
+      sections.title === 'Vehicle';
+
+    const hasFallbackDescription = sections.description === 'Product description will be generated here.' ||
+      sections.description === 'Auction description will be generated here.' ||
+      sections.description === 'Automotive description will be generated here.';
+
+    const hasMockDataPattern = sections.title && (
+      sections.title.includes('Brand Premium') ||
+      sections.title.includes('Premium Product') ||
+      (sections.title.includes('Brand') && sections.title.includes('Premium'))
+    );
+
+    return hasFallbackTitle || hasFallbackDescription || hasMockDataPattern;
   }
 }
 

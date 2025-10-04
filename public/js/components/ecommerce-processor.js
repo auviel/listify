@@ -55,12 +55,12 @@ INPUT (JSON):
   "subCategory": "${productData.subCategory || 'Accessories'}",
   "format": "${productData.format || 'Standard'}",
   "audience": "${productData.audience || 'General consumers'}",
-  "keyIngredients": "${productData.ingredients || 'Premium materials'}",
+  "keyIngredients": "${productData.ingredients || 'Quality materials'}",
   "country": "${productData.country || 'US'}",
   "benefitsOrClaims": "${productData.benefits || 'High quality, reliable performance'}",
   "directions": "${productData.directions || 'Follow included instructions'}",
   "warnings": "${productData.warnings || ''}",
-  "uniquePoints": "${productData.uniquePoints || 'Premium quality, excellent value'}",
+  "uniquePoints": "${productData.uniquePoints || 'Quality materials, excellent value'}",
   "images": ["${productData.images?.[0] || 'product-image-1.jpg'}", "${productData.images?.[1] || 'product-image-2.jpg'}"]
 }
 
@@ -106,8 +106,15 @@ Now produce the content.`;
 
   // Generate structured description for ecommerce
   generateStructuredDescription (productData) {
-    const title = productData.title || 'Premium Product';
-    const category = productData.category || 'product';
+    // Check if we have valid product data or if this is a fallback
+    const hasValidData = this.hasValidProductData(productData);
+    
+    if (!hasValidData) {
+      return this.generateErrorDescription();
+    }
+
+    const title = productData.title || 'Product';
+    const category = productData.category || 'item';
     const brand = productData.brand || 'Brand';
 
     return `<h4>${title}</h4>
@@ -117,7 +124,7 @@ This ${category} delivers exceptional performance and reliability for ${productD
 
 <h5>Why choose ${brand} ${title}?</h5>
 <ul>
-<li><strong>Premium Quality</strong>: Built with high-grade materials for lasting performance</li>
+<li><strong>Quality Materials</strong>: Built with high-grade materials for lasting performance</li>
 <li><strong>Proven Results</strong>: Trusted by thousands of satisfied customers</li>
 <li><strong>Easy to Use</strong>: Simple setup and operation for immediate results</li>
 <li><strong>Excellent Value</strong>: Competitive pricing with superior quality</li>
@@ -127,7 +134,7 @@ This ${category} delivers exceptional performance and reliability for ${productD
 
 <h5>What's inside</h5>
 <ul>
-<li>${productData.ingredients || 'Premium materials and components'}</li>
+<li>${productData.ingredients || 'Quality materials and components'}</li>
 <li>${productData.features || 'Advanced features and functionality'}</li>
 <li>${productData.accessories || 'All necessary accessories included'}</li>
 </ul>
@@ -176,13 +183,59 @@ A: Yes, we have wholesale pricing available for bulk orders.
 A: Standard shipping is 3-5 business days, with expedited options available.`;
   }
 
+  // Check if we have valid product data (not just fallback values)
+  hasValidProductData(productData) {
+    if (!productData || typeof productData !== 'object') {
+      return false;
+    }
+
+    // Check if we have meaningful data beyond fallback values
+    const hasTitle = productData.title && 
+      productData.title !== 'Product' && 
+      productData.title !== 'Premium Product' &&
+      productData.title.trim().length > 0;
+    
+    const hasBrand = productData.brand && 
+      productData.brand !== 'Brand' &&
+      productData.brand.trim().length > 0;
+    
+    const hasCategory = productData.category && 
+      productData.category !== 'product' &&
+      productData.category !== 'General' &&
+      productData.category.trim().length > 0;
+
+    // At least one meaningful field should be present
+    return hasTitle || hasBrand || hasCategory;
+  }
+
+  // Generate error description when AI analysis fails
+  generateErrorDescription() {
+    return `<div class="error-message" style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 16px; margin: 16px 0;">
+      <h4 style="color: #dc2626; margin: 0 0 8px 0;">⚠️ Unable to Analyze Product</h4>
+      <p style="color: #7f1d1d; margin: 0 0 12px 0;">We couldn't properly analyze your uploaded images. This might be due to:</p>
+      <ul style="color: #7f1d1d; margin: 0; padding-left: 20px;">
+        <li>Image quality is too low or blurry</li>
+        <li>Product is not clearly visible in the photos</li>
+        <li>Images are too dark or poorly lit</li>
+        <li>Multiple products in one image</li>
+      </ul>
+      <p style="color: #7f1d1d; margin: 12px 0 0 0;"><strong>Please try:</strong></p>
+      <ul style="color: #7f1d1d; margin: 0; padding-left: 20px;">
+        <li>Uploading clearer, higher resolution images</li>
+        <li>Taking photos with better lighting</li>
+        <li>Ensuring the product fills most of the frame</li>
+        <li>Using a clean, uncluttered background</li>
+      </ul>
+    </div>`;
+  }
+
   // Generate ecommerce-specific tags with SEO focus
   generateTags (productData) {
-    const baseTags = ['ecommerce', 'retail', 'online shopping', 'wholesale', 'premium quality'];
+    const baseTags = ['ecommerce', 'retail', 'online shopping', 'wholesale', 'quality products'];
     const categoryTags = productData.category ? [productData.category.toLowerCase(), `${productData.category.toLowerCase()} products`] : [];
     const brandTags = productData.brand ? [productData.brand.toLowerCase(), `${productData.brand.toLowerCase()} products`] : [];
     const audienceTags = productData.audience ? [productData.audience.toLowerCase(), `${productData.audience.toLowerCase()} products`] : [];
-    const featureTags = ['professional grade', 'commercial use', 'bulk pricing', 'wholesale discount', 'premium materials'];
+    const featureTags = ['professional grade', 'commercial use', 'bulk pricing', 'wholesale discount', 'quality materials'];
     const seoTags = ['buy online', 'shop now', 'best price', 'free shipping', 'warranty included'];
 
     return [...baseTags, ...categoryTags, ...brandTags, ...audienceTags, ...featureTags, ...seoTags];

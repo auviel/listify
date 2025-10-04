@@ -13,6 +13,57 @@ let auctionProcessor;
 let ecommerceProcessor;
 let autosProcessor;
 
+// Check if content is valid (not just fallback values)
+function checkValidContent(data, businessType) {
+  if (!data || typeof data !== 'object') {
+    return false;
+  }
+
+  // Check title validity
+  const titleValid = data.title && 
+    data.title !== 'Product Title' && 
+    data.title !== 'Product' &&
+    data.title !== 'Premium Product' &&
+    data.title !== 'Vintage Item' &&
+    data.title !== 'Vehicle' &&
+    data.title.trim().length > 0;
+
+  // Check description validity
+  const descriptionValid = data.description && 
+    data.description !== 'Product description will be generated here.' &&
+    data.description !== 'Auction description will be generated here.' &&
+    data.description !== 'Automotive description will be generated here.' &&
+    data.description.trim().length > 0;
+
+  // Check for mock data patterns
+  const hasMockData = data.title && (
+    data.title.includes('Brand Premium') ||
+    data.title.includes('Premium Product') ||
+    data.title.includes('Brand') && data.title.includes('Premium')
+  );
+
+  // For ecommerce, also check if we have meaningful pricing data
+  let pricingValid = true;
+  if (businessType === 'ecommerce') {
+    const hasValidPricing = data.regularPrice && 
+      data.regularPrice !== '$29.99' && 
+      data.regularPrice !== '$0.00';
+    pricingValid = hasValidPricing;
+  }
+
+  // Log validation details for debugging
+  console.log('Content validation:', {
+    titleValid,
+    descriptionValid,
+    hasMockData,
+    pricingValid,
+    title: data.title,
+    description: data.description?.substring(0, 50) + '...'
+  });
+
+  return titleValid && descriptionValid && !hasMockData && pricingValid;
+}
+
 // Utility function to convert markdown to HTML
 function convertMarkdownToHTML (text) {
   if (!text) return '';
@@ -623,17 +674,15 @@ async function generateListing(retryCount = 0) {
       console.log('Description length:', result.data?.description?.length);
 
       // Check if we got meaningful content (not just fallback values)
-      const hasValidContent =
-        result.data &&
-        result.data.title &&
-        result.data.title !== 'Product Title' &&
-        result.data.title.trim().length > 0 &&
-        result.data.description &&
-        result.data.description !==
-          'Product description will be generated here.' &&
-        result.data.description.trim().length > 0;
+      const hasValidContent = checkValidContent(result.data, currentTab);
 
       console.log('Has valid content:', hasValidContent);
+      console.log('Content validation details:', {
+        title: result.data?.title,
+        titleValid: result.data?.title && result.data.title !== 'Product Title' && result.data.title.trim().length > 0,
+        description: result.data?.description?.substring(0, 100) + '...',
+        descriptionValid: result.data?.description && result.data.description !== 'Product description will be generated here.' && result.data.description.trim().length > 0
+      });
 
       if (hasValidContent) {
         // Display results
