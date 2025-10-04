@@ -139,10 +139,17 @@ class ApiService {
       formData.append('aiPrompt', aiPrompt);
     }
     
-    // Verify FormData contents
+    // Verify FormData contents - count images manually
+    let imageCount = 0;
+    for (let [key, value] of formData.entries()) {
+      if (key === 'images') {
+        imageCount++;
+      }
+    }
+    
     console.log('FormData verification:', {
       businessType: formData.get('businessType'),
-      imagesCount: formData.getAll('images').length,
+      imagesCount: imageCount,
       aiPrompt: formData.get('aiPrompt')
     });
     

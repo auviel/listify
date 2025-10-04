@@ -22,11 +22,17 @@ class OpenAIService {
    */
   async generateListing (images, businessType = 'auction', prompt = null) {
     try {
-      // Logging removed for production
+      console.log(`[OpenAI] Generating listing for ${businessType} with ${images.length} images`);
+      console.log(`[OpenAI] Image details:`, images.map(img => ({
+        type: img.type,
+        hasImageUrl: !!img.image_url,
+        urlType: img.image_url?.url?.startsWith('data:') ? 'base64' : 'url',
+        urlLength: img.image_url?.url?.length || 0
+      })));
 
       // Use custom prompt or generate default based on business type
       const finalPrompt = prompt || this.generatePrompt(businessType, images.length);
-      // Logging removed for production
+      console.log(`[OpenAI] Using prompt length: ${finalPrompt.length} characters`);
 
       const completion = await Promise.race([
         this.client.chat.completions.create({
@@ -49,7 +55,16 @@ class OpenAIService {
       ]);
 
       const response = completion.choices[0].message.content;
+      console.log(`[OpenAI] Raw response length: ${response.length} characters`);
+      console.log(`[OpenAI] Raw response preview: ${response.substring(0, 200)}...`);
+      
       const sections = this.parseResponse(response, businessType);
+      console.log(`[OpenAI] Parsed sections:`, {
+        title: sections.title,
+        description: sections.description?.substring(0, 100) + '...',
+        hasTitle: !!sections.title,
+        hasDescription: !!sections.description
+      });
 
       return {
         success: true,
@@ -86,7 +101,17 @@ class OpenAIService {
    * Generate ecommerce prompt
    */
   generateEcommercePrompt (imageText) {
-    return `Generate an ecommerce product listing for ${imageText}. Use this exact format:
+    return `You are an expert ecommerce product analyst. Analyze ${imageText} carefully and create a detailed product listing based on what you actually see in the image. 
+
+IMPORTANT: Look at the image and identify:
+- The actual product name and brand
+- Product type and category
+- Dosage, quantity, or specifications visible
+- Any text, logos, or markings on the product
+- Packaging details and materials
+- Target audience based on the product
+
+Generate an ecommerce product listing based on your analysis of ${imageText}. Use this exact format:
 
 🔹 **Title:** [SEO-optimized product title, max 60 chars]
 🔹 **Regular Price:** [Standard retail price based on market research, e.g., $29.99]
@@ -164,7 +189,17 @@ IMPORTANT: Write the description in HTML format only. Use H4 for main title, H5 
    * Generate autos prompt
    */
   generateAutosPrompt (imageText) {
-    return `Generate an automotive listing for ${imageText}. Use this exact format:
+    return `You are an expert automotive specialist and appraiser. Analyze ${imageText} carefully and create a detailed automotive listing based on what you actually see in the image.
+
+IMPORTANT: Look at the image and identify:
+- The actual vehicle make, model, and year
+- Vehicle condition and features visible
+- Mileage, trim level, or specifications
+- Any damage, modifications, or special features
+- Interior and exterior details
+- Target market based on the vehicle
+
+Generate an automotive listing based on your analysis of ${imageText}. Use this exact format:
 
 🔹 **Title:** [SEO-optimized vehicle title, max 60 chars]
 🔹 **Market Value:** [Current market value based on research, e.g., $15,000]
@@ -204,7 +239,17 @@ IMPORTANT: Write the description in HTML format only. Use <strong> tags for head
    * Generate auction prompt
    */
   generateAuctionPrompt (imageText) {
-    return `Generate a product listing for ${imageText}. Use this exact format:
+    return `You are an expert auction specialist and appraiser. Analyze ${imageText} carefully and create a detailed auction listing based on what you actually see in the image.
+
+IMPORTANT: Look at the image and identify:
+- The actual item name and brand
+- Item type, age, and condition
+- Any markings, signatures, or identifying features
+- Materials, dimensions, or specifications visible
+- Rarity factors and historical significance
+- Target audience based on the item
+
+Generate an auction listing based on your analysis of ${imageText}. Use this exact format:
 
 🔹 **Title:** [SEO-optimized title, max 60 chars]
 🔹 **Starting Bid:** [Competitive starting price based on market research, e.g., $15.00]

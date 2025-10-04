@@ -27,7 +27,13 @@ class ListingController {
         filesCount: req.files ? req.files.length : 0,
         businessType: req.body.businessType,
         hasAiPrompt: !!req.body.aiPrompt,
-        fileNames: req.files ? req.files.map(f => f.originalname) : []
+        fileNames: req.files ? req.files.map(f => f.originalname) : [],
+        fileDetails: req.files ? req.files.map(f => ({
+          name: f.originalname,
+          size: f.size,
+          type: f.mimetype,
+          fieldname: f.fieldname
+        })) : []
       });
 
       // Validate request
@@ -45,6 +51,11 @@ class ListingController {
       console.log(`[${requestId}] Processing ${req.files.length} images`);
       const processedImages = await this.imageService.processImages(req.files);
       console.log(`[${requestId}] Processed ${processedImages.length} images successfully`);
+      console.log(`[${requestId}] Processed image details:`, processedImages.map(img => ({
+        type: img.type,
+        hasImageUrl: !!img.image_url,
+        urlLength: img.image_url?.url?.length || 0
+      })));
 
       // Get business type
       const businessType = req.businessType || 'auction';

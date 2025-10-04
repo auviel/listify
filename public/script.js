@@ -67,11 +67,33 @@ function checkValidContent(data, businessType) {
     title: data.title,
     titleLength: data.title?.length,
     description: data.description?.substring(0, 50) + '...',
-    descriptionLength: data.description?.length
+    descriptionLength: data.description?.length,
+    businessType
   });
 
-  // Return true if we have substantial content (pricing is optional)
-  return hasSubstantialContent;
+  // For debugging - let's be more lenient temporarily
+  if (!hasSubstantialContent) {
+    console.log('❌ Content validation failed:', {
+      titleValid,
+      descriptionValid,
+      hasMockData,
+      title: data.title,
+      description: data.description?.substring(0, 100)
+    });
+  }
+
+  // TEMPORARY: Disable strict validation to debug image processing
+  // Return true if we have any content at all
+  const hasAnyContent = data.title && data.title.trim().length > 0 && 
+                       data.description && data.description.trim().length > 0;
+  
+  console.log('🔍 Validation result:', {
+    hasSubstantialContent,
+    hasAnyContent,
+    finalResult: hasAnyContent
+  });
+  
+  return hasAnyContent;
 }
 
 // Utility function to convert markdown to HTML
@@ -647,10 +669,27 @@ async function generateListing(retryCount = 0) {
     
     const formData = apiService.createFormData(imageFiles, currentTab);
 
-    // Debug: Log FormData contents
+    // Debug: Log FormData contents - count images manually
+    let imageCount = 0;
+    for (let [key, value] of formData.entries()) {
+      if (key === 'images') {
+        imageCount++;
+      }
+    }
+    
     console.log('FormData businessType:', formData.get('businessType'));
-    console.log('FormData images count:', formData.getAll('images').length);
+    console.log('FormData images count:', imageCount);
     console.log('FormData aiPrompt:', formData.get('aiPrompt'));
+    
+    // Additional debugging for FormData
+    console.log('FormData entries:');
+    for (let [key, value] of formData.entries()) {
+      if (value instanceof File) {
+        console.log(`  ${key}: File(${value.name}, ${value.size} bytes, ${value.type})`);
+      } else {
+        console.log(`  ${key}: ${value}`);
+      }
+    }
 
     // Get processor-specific AI prompt
     let aiPrompt = '';
