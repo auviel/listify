@@ -22,10 +22,17 @@ class ListingController {
     const requestId = this.generateRequestId();
 
     try {
-      // Logging removed for production
+      // Debug logging for troubleshooting
+      console.log(`[${requestId}] Request received:`, {
+        filesCount: req.files ? req.files.length : 0,
+        businessType: req.body.businessType,
+        hasAiPrompt: !!req.body.aiPrompt,
+        fileNames: req.files ? req.files.map(f => f.originalname) : []
+      });
 
       // Validate request
       if (!req.files || req.files.length === 0) {
+        console.log(`[${requestId}] No files received`);
         return res.status(400).json({
           success: false,
           error: 'No images uploaded',
@@ -35,7 +42,9 @@ class ListingController {
       }
 
       // Process images
+      console.log(`[${requestId}] Processing ${req.files.length} images`);
       const processedImages = await this.imageService.processImages(req.files);
+      console.log(`[${requestId}] Processed ${processedImages.length} images successfully`);
 
       // Get business type
       const businessType = req.businessType || 'auction';

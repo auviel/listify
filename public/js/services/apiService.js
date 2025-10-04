@@ -121,7 +121,15 @@ class ApiService {
   createFormData(images, businessType = 'auction', aiPrompt = null) {
     const formData = new FormData();
     
-    images.forEach(image => {
+    console.log('Creating FormData with:', {
+      imagesCount: images.length,
+      businessType,
+      hasAiPrompt: !!aiPrompt,
+      imageDetails: images.map(img => ({ name: img.name, size: img.size, type: img.type }))
+    });
+    
+    images.forEach((image, index) => {
+      console.log(`Adding image ${index + 1}:`, { name: image.name, size: image.size, type: image.type });
       formData.append('images', image);
     });
     
@@ -130,6 +138,13 @@ class ApiService {
     if (aiPrompt) {
       formData.append('aiPrompt', aiPrompt);
     }
+    
+    // Verify FormData contents
+    console.log('FormData verification:', {
+      businessType: formData.get('businessType'),
+      imagesCount: formData.getAll('images').length,
+      aiPrompt: formData.get('aiPrompt')
+    });
     
     return formData;
   }

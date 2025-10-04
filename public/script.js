@@ -19,37 +19,43 @@ function checkValidContent(data, businessType) {
     return false;
   }
 
-  // Check title validity
+  // Check title validity - must be meaningful and not fallback
   const titleValid = data.title && 
     data.title !== 'Product Title' && 
     data.title !== 'Product' &&
     data.title !== 'Premium Product' &&
     data.title !== 'Vintage Item' &&
     data.title !== 'Vehicle' &&
-    data.title.trim().length > 0;
+    data.title.trim().length > 10; // Increased minimum length for meaningful titles
 
-  // Check description validity
+  // Check description validity - must be substantial content
   const descriptionValid = data.description && 
     data.description !== 'Product description will be generated here.' &&
     data.description !== 'Auction description will be generated here.' &&
     data.description !== 'Automotive description will be generated here.' &&
-    data.description.trim().length > 0;
+    data.description.trim().length > 100; // Increased minimum length for meaningful descriptions
 
   // Check for mock data patterns
   const hasMockData = data.title && (
     data.title.includes('Brand Premium') ||
     data.title.includes('Premium Product') ||
-    data.title.includes('Brand') && data.title.includes('Premium')
+    (data.title.includes('Brand') && data.title.includes('Premium'))
   );
 
-  // For ecommerce, also check if we have meaningful pricing data
+  // For ecommerce, check if we have meaningful pricing data (but don't fail if missing)
   let pricingValid = true;
   if (businessType === 'ecommerce') {
-    const hasValidPricing = data.regularPrice && 
-      data.regularPrice !== '$29.99' && 
-      data.regularPrice !== '$0.00';
-    pricingValid = hasValidPricing;
+    // Only check pricing if it exists, don't fail if it's missing
+    if (data.regularPrice) {
+      const hasValidPricing = data.regularPrice !== '$29.99' && 
+        data.regularPrice !== '$0.00' &&
+        data.regularPrice !== 'N/A';
+      pricingValid = hasValidPricing;
+    }
   }
+
+  // Check if we have substantial content (not just basic fallbacks)
+  const hasSubstantialContent = titleValid && descriptionValid && !hasMockData;
 
   // Log validation details for debugging
   console.log('Content validation:', {
@@ -57,11 +63,15 @@ function checkValidContent(data, businessType) {
     descriptionValid,
     hasMockData,
     pricingValid,
+    hasSubstantialContent,
     title: data.title,
-    description: data.description?.substring(0, 50) + '...'
+    titleLength: data.title?.length,
+    description: data.description?.substring(0, 50) + '...',
+    descriptionLength: data.description?.length
   });
 
-  return titleValid && descriptionValid && !hasMockData && pricingValid;
+  // Return true if we have substantial content (pricing is optional)
+  return hasSubstantialContent;
 }
 
 // Utility function to convert markdown to HTML
@@ -630,10 +640,12 @@ async function generateListing(retryCount = 0) {
     );
 
     // Create FormData for file upload
-    const formData = apiService.createFormData(
-      uploadedImages.map((img) => img.file),
-      currentTab
-    );
+    const imageFiles = uploadedImages.map((img) => img.file);
+    console.log('Image files for FormData:', imageFiles);
+    console.log('Image files count:', imageFiles.length);
+    console.log('Image files details:', imageFiles.map(f => ({ name: f.name, size: f.size, type: f.type })));
+    
+    const formData = apiService.createFormData(imageFiles, currentTab);
 
     // Debug: Log FormData contents
     console.log('FormData businessType:', formData.get('businessType'));
