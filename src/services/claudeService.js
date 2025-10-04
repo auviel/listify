@@ -2,7 +2,7 @@ const Anthropic = require('@anthropic-ai/sdk');
 const config = require('../config');
 
 class ClaudeService {
-  constructor() {
+  constructor () {
     this.client = new Anthropic({
       apiKey: config.claude.apiKey
     });
@@ -15,13 +15,15 @@ class ClaudeService {
    * @param {string} prompt - Custom prompt (optional)
    * @returns {Promise<Object>} Generated listing data
    */
-  async generateListing(images, businessType = 'ecommerce', prompt = null) {
+  async generateListing (images, businessType = 'ecommerce', prompt = null) {
     try {
       console.log(`[Claude] Generating listing for ${businessType} with ${images.length} images`);
-      
+
       // Use custom prompt or generate default based on business type
       const finalPrompt = prompt || this.generatePrompt(businessType, images.length);
       console.log(`[Claude] Using prompt length: ${finalPrompt.length} characters`);
+      console.log(`[Claude] Custom prompt provided: ${!!prompt}`);
+      console.log(`[Claude] Prompt preview: ${finalPrompt.substring(0, 100)}...`);
 
       // Convert images to Claude format
       const claudeImages = await this.convertImagesToClaudeFormat(images);
@@ -47,9 +49,9 @@ class ClaudeService {
 
       // Parse the response using the same parser as OpenAI
       const sections = this.parseResponse(response, businessType);
-      console.log(`[Claude] Parsed sections:`, {
+      console.log('[Claude] Parsed sections:', {
         title: sections.title,
-        description: sections.description?.substring(0, 100) + '...',
+        description: `${sections.description?.substring(0, 100)}...`,
         hasTitle: !!sections.title,
         hasDescription: !!sections.description
       });
@@ -62,7 +64,7 @@ class ClaudeService {
         modelUsed: config.claude.model
       };
     } catch (error) {
-      console.error(`[Claude] Error:`, error.message);
+      console.error('[Claude] Error:', error.message);
       throw this.handleClaudeError(error);
     }
   }
@@ -70,24 +72,24 @@ class ClaudeService {
   /**
    * Convert images to Claude format (base64)
    */
-  async convertImagesToClaudeFormat(images) {
+  async convertImagesToClaudeFormat (images) {
     const convertedImages = [];
-    
+
     for (const image of images) {
       if (image.image_url && image.image_url.url) {
         const url = image.image_url.url;
-        
+
         // If it's already base64, extract the data
         if (url.startsWith('data:')) {
           const [header, data] = url.split(',');
           const mediaType = header.match(/data:([^;]+)/)[1];
-          
+
           convertedImages.push({
             type: 'image',
             source: {
               type: 'base64',
               media_type: mediaType,
-              data: data
+              data
             }
           });
         } else {
@@ -104,38 +106,38 @@ class ClaudeService {
               }
             });
           } catch (error) {
-            console.error(`[Claude] Failed to convert blob URL to base64:`, error.message);
+            console.error('[Claude] Failed to convert blob URL to base64:', error.message);
             // Skip this image if conversion fails
             continue;
           }
         }
       }
     }
-    
+
     return convertedImages;
   }
 
   /**
    * Convert blob URL to base64
    */
-  async convertBlobUrlToBase64(blobUrl) {
+  async convertBlobUrlToBase64 (blobUrl) {
     try {
       // Fetch the blob URL
       const response = await fetch(blobUrl);
       if (!response.ok) {
         throw new Error(`Failed to fetch blob: ${response.status}`);
       }
-      
+
       // Get the buffer
       const buffer = await response.arrayBuffer();
-      
+
       // Convert to base64
       const base64 = Buffer.from(buffer).toString('base64');
-      
+
       console.log(`[Claude] Successfully converted blob URL to base64 (${base64.length} chars)`);
       return base64;
     } catch (error) {
-      console.error(`[Claude] Error converting blob URL to base64:`, error.message);
+      console.error('[Claude] Error converting blob URL to base64:', error.message);
       throw error;
     }
   }
@@ -143,23 +145,25 @@ class ClaudeService {
   /**
    * Generate prompt based on business type
    */
-  generatePrompt(businessType, imageCount) {
+  generatePrompt (businessType, imageCount) {
     const imageText = imageCount === 1 ? 'this image' : `these ${imageCount} images`;
 
     switch (businessType) {
-      case 'ecommerce':
-        return this.generateEcommercePrompt(imageText);
-      case 'autos':
-        return this.generateAutosPrompt(imageText);
-      default:
-        return this.generateAuctionPrompt(imageText);
+    case 'ecommerce':
+      return this.generateEcommercePrompt(imageText);
+    case 'autos':
+      return this.generateAutosPrompt(imageText);
+    case 'health':
+      return this.generateHealthPrompt(imageText);
+    default:
+      return this.generateAuctionPrompt(imageText);
     }
   }
 
   /**
    * Generate ecommerce prompt for Claude
    */
-  generateEcommercePrompt(imageText) {
+  generateEcommercePrompt (imageText) {
     return `You are an OCR (Optical Character Recognition) specialist. Your task is to read and transcribe all visible text from product packaging images.
 
 OCR TASK: Read all visible text from ${imageText} and transcribe it exactly as it appears.
@@ -209,7 +213,7 @@ After transcribing all visible text, format it as an ecommerce product listing u
   /**
    * Generate auction prompt for Claude
    */
-  generateAuctionPrompt(imageText) {
+  generateAuctionPrompt (imageText) {
     return `You are an OCR specialist. Read all visible text from ${imageText} and create an auction listing.
 
 OCR TASK: Read all visible text from ${imageText} and transcribe it exactly as it appears.
@@ -244,7 +248,7 @@ After transcribing all visible text, format it as an auction listing using this 
   /**
    * Generate autos prompt for Claude
    */
-  generateAutosPrompt(imageText) {
+  generateAutosPrompt (imageText) {
     return `You are an OCR specialist. Read all visible text from ${imageText} and create an automotive listing.
 
 OCR TASK: Read all visible text from ${imageText} and transcribe it exactly as it appears.
@@ -281,11 +285,67 @@ After transcribing all visible text, format it as an automotive listing using th
   }
 
   /**
+   * Generate health prompt for Claude
+   */
+  generateHealthPrompt (imageText) {
+    return `You are a pharmaceutical and medical product specialist. Your task is to analyze medication and health product images for accurate ecommerce listings.
+
+HEALTH PRODUCT ANALYSIS: Analyze ${imageText} and extract all visible information from the medication packaging.
+
+REQUIRED INFORMATION EXTRACTION:
+- Product name and brand (exact text from packaging)
+- Active ingredients (chemical names visible)
+- Dosage strength (mg, ml, etc.)
+- Quantity and package size (tablets, capsules, etc.)
+- Manufacturer information
+- Regulatory text and warnings
+- Expiration date if visible
+- Batch/lot numbers if visible
+- Any special instructions or storage requirements
+
+IMPORTANT: This is for creating accurate pharmaceutical product listings for ecommerce platforms. You are not providing medical advice, only describing what you see on the packaging.
+
+After extracting all information, format it as a health product listing using this exact format:
+
+🔹 **Title:** [Product name with dosage and quantity, max 60 chars]
+🔹 **Regular Price:** [Standard retail price based on pharmaceutical market research, e.g., $45.99]
+🔹 **Sale Price:** [Discounted price for promotion, e.g., $39.99] 
+🔹 **Wholesale Price:** [Bulk purchase pricing, e.g., $32.99]
+🔹 **Historic Sales Data:** [Pharmaceutical market analysis including: pharmacy chains, online pharmacies, wholesale distributors, insurance formularies, generic vs brand pricing, seasonal trends, regulatory changes. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Example: "CVS Pharmacy (Dec 2024): $42-48, Walgreens (Nov 2024): $40-46, Online Pharmacies (Oct 2024): $38-44, Wholesale (Sep 2024): $30-36"]
+🔹 **Product Description:** [Write a detailed pharmaceutical product description in HTML format with these sections. Use H4 for main title and H5 for section headings. Use proper HTML list tags. NO markdown formatting - use HTML only.]
+
+<h4>[Product Name]</h4>
+[Brief description of the medication and its primary use]
+
+<h5>Active Ingredients</h5>
+[List the active ingredients and their dosages as shown on packaging]
+
+<h5>Indications</h5>
+[What this medication is used for, based on packaging information]
+
+<h5>Dosage & Administration</h5>
+[How to take this medication, based on packaging instructions]
+
+<h5>Important Information</h5>
+<ul>
+<li><strong>Prescription Required</strong>: This medication requires a valid prescription</li>
+<li><strong>Storage</strong>: Store as directed on packaging</li>
+<li><strong>Expiration</strong>: Check expiration date before use</li>
+<li><strong>Consult Healthcare Provider</strong>: Always consult with your doctor or pharmacist</li>
+</ul>
+
+<h5>Safety Information</h5>
+[Any warnings, contraindications, or safety information visible on packaging]
+
+🔹 **Product Tags:** [Comma-separated tags for SEO and filtering]`;
+  }
+
+  /**
    * Parse Claude's structured response format
    */
-  parseResponse(response, businessType) {
+  parseResponse (response, businessType) {
     console.log(`[Claude] Parsing response for ${businessType}`);
-    
+
     const sections = {
       title: 'Product Title',
       description: 'Product description will be generated here.',
@@ -299,8 +359,10 @@ After transcribing all visible text, format it as an automotive listing using th
     try {
       // Parse title
       const titleMatch = response.match(/🔹\s*\*\*Title:\*\*\s*(.+?)(?=\n|$)/);
+      console.log('[Claude] Title regex match:', titleMatch);
       if (titleMatch && titleMatch[1]) {
         sections.title = titleMatch[1].trim();
+        console.log('[Claude] Extracted title:', sections.title);
       }
 
       // Parse regular price
@@ -345,7 +407,7 @@ After transcribing all visible text, format it as an automotive listing using th
         sections.brand = this.extractBrandFromTitle(sections.title);
       }
 
-      console.log(`[Claude] Successfully parsed response:`, {
+      console.log('[Claude] Successfully parsed response:', {
         title: sections.title,
         hasDescription: !!sections.description,
         regularPrice: sections.regularPrice,
@@ -354,7 +416,7 @@ After transcribing all visible text, format it as an automotive listing using th
 
       return sections;
     } catch (error) {
-      console.error(`[Claude] Error parsing response:`, error.message);
+      console.error('[Claude] Error parsing response:', error.message);
       return sections; // Return fallback data
     }
   }
@@ -362,30 +424,30 @@ After transcribing all visible text, format it as an automotive listing using th
   /**
    * Extract brand name from product title
    */
-  extractBrandFromTitle(title) {
+  extractBrandFromTitle (title) {
     if (!title || title === 'Product Title') return 'Brand';
-    
+
     // Common pharmaceutical brand patterns
     const brandPatterns = [
-      /^([A-Z][a-z]+)\s/,  // First word starting with capital
-      /^([A-Z]+)\s/,       // All caps word
-      /^([A-Z][a-z]+[A-Z][a-z]+)\s/  // CamelCase word
+      /^([A-Z][a-z]+)\s/, // First word starting with capital
+      /^([A-Z]+)\s/, // All caps word
+      /^([A-Z][a-z]+[A-Z][a-z]+)\s/ // CamelCase word
     ];
-    
+
     for (const pattern of brandPatterns) {
       const match = title.match(pattern);
       if (match && match[1]) {
         return match[1];
       }
     }
-    
+
     return 'Brand';
   }
 
   /**
    * Handle Claude errors
    */
-  handleClaudeError(error) {
+  handleClaudeError (error) {
     if (error.status === 401) {
       return new Error('Invalid Claude API key');
     } else if (error.status === 429) {
@@ -400,7 +462,7 @@ After transcribing all visible text, format it as an automotive listing using th
   /**
    * Generate request ID
    */
-  generateRequestId() {
+  generateRequestId () {
     return Math.random().toString(36).substring(2, 15);
   }
 }

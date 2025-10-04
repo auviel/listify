@@ -57,42 +57,10 @@ function checkValidContent(data, businessType) {
   // Check if we have substantial content (not just basic fallbacks)
   const hasSubstantialContent = titleValid && descriptionValid && !hasMockData;
 
-  // Log validation details for debugging
-  console.log('Content validation:', {
-    titleValid,
-    descriptionValid,
-    hasMockData,
-    pricingValid,
-    hasSubstantialContent,
-    title: data.title,
-    titleLength: data.title?.length,
-    description: data.description?.substring(0, 50) + '...',
-    descriptionLength: data.description?.length,
-    businessType
-  });
-
-  // For debugging - let's be more lenient temporarily
-  if (!hasSubstantialContent) {
-    console.log('❌ Content validation failed:', {
-      titleValid,
-      descriptionValid,
-      hasMockData,
-      title: data.title,
-      description: data.description?.substring(0, 100)
-    });
-  }
-
-  // TEMPORARY: Disable strict validation to debug image processing
   // Return true if we have any content at all
-  const hasAnyContent = data.title && data.title.trim().length > 0 && 
+  const hasAnyContent = data.title && data.title.trim().length > 0 &&
                        data.description && data.description.trim().length > 0;
-  
-  console.log('🔍 Validation result:', {
-    hasSubstantialContent,
-    hasAnyContent,
-    finalResult: hasAnyContent
-  });
-  
+
   return hasAnyContent;
 }
 
@@ -308,7 +276,7 @@ function initializeTabState() {
   const savedTab = localStorage.getItem('selectedTab') || 'auction';
   
   // Validate that the saved tab is valid
-  const validTabs = ['auction', 'ecommerce', 'autos'];
+  const validTabs = ['auction', 'ecommerce', 'autos', 'health'];
   if (!validTabs.includes(savedTab)) {
     // If invalid tab, reset to default
     currentTab = 'auction';
@@ -649,95 +617,43 @@ async function generateListing(retryCount = 0) {
   }
 
   try {
-    // Debug: Log current tab and image data
-    console.log('Current tab:', currentTab);
-    console.log('Uploaded images:', uploadedImages.length);
-    console.log(
-      'Image files:',
-      uploadedImages.map((img) => ({
-        name: img.originalName,
-        size: img.file.size,
-        type: img.file.type,
-      }))
-    );
-
     // Create FormData for file upload
     const imageFiles = uploadedImages.map((img) => img.file);
-    console.log('Image files for FormData:', imageFiles);
-    console.log('Image files count:', imageFiles.length);
-    console.log('Image files details:', imageFiles.map(f => ({ name: f.name, size: f.size, type: f.type })));
-    
     const formData = apiService.createFormData(imageFiles, currentTab);
-
-    // Debug: Log FormData contents - count images manually
-    let imageCount = 0;
-    for (let [key, value] of formData.entries()) {
-      if (key === 'images') {
-        imageCount++;
-      }
-    }
-    
-    console.log('FormData businessType:', formData.get('businessType'));
-    console.log('FormData images count:', imageCount);
-    console.log('FormData aiPrompt:', formData.get('aiPrompt'));
-    
-    // Additional debugging for FormData
-    console.log('FormData entries:');
-    for (let [key, value] of formData.entries()) {
-      if (value instanceof File) {
-        console.log(`  ${key}: File(${value.name}, ${value.size} bytes, ${value.type})`);
-      } else {
-        console.log(`  ${key}: ${value}`);
-      }
-    }
 
     // Get processor-specific AI prompt
     let aiPrompt = '';
     if (currentTab === 'auction') {
-      aiPrompt = auctionProcessor.buildAIPrompt
+      aiPrompt = (auctionProcessor && auctionProcessor.buildAIPrompt)
         ? auctionProcessor.buildAIPrompt({})
         : 'Generate auction listing content';
     } else if (currentTab === 'ecommerce') {
-      aiPrompt = ecommerceProcessor.buildAIPrompt
+      aiPrompt = (ecommerceProcessor && ecommerceProcessor.buildAIPrompt)
         ? ecommerceProcessor.buildAIPrompt({})
         : 'Generate ecommerce listing content';
     } else if (currentTab === 'autos') {
-      aiPrompt = autosProcessor.buildAIPrompt
+      aiPrompt = (autosProcessor && autosProcessor.buildAIPrompt)
         ? autosProcessor.buildAIPrompt({})
         : 'Generate automotive listing content';
+    } else if (currentTab === 'health') {
+      // Health tab uses Claude service, no custom AI prompt needed
+      aiPrompt = 'Generate health/pharmaceutical listing content';
     }
 
     if (aiPrompt) {
       formData.append('aiPrompt', aiPrompt);
     }
 
-    console.log('Final aiPrompt:', aiPrompt);
 
     // Call backend API using service
     const result = await apiService.generateListing(formData);
 
     if (result.success) {
-      // Debug: Log the actual response data
-      console.log('AI Response Data:', result.data);
-      console.log('Title:', result.data?.title);
-      console.log('Description:', result.data?.description);
-      console.log('Title length:', result.data?.title?.length);
-      console.log('Description length:', result.data?.description?.length);
-      console.log('Model used:', result.modelUsed || 'unknown');
-      
       // Store model used for display
       window.lastModelUsed = result.modelUsed;
 
       // Check if we got meaningful content (not just fallback values)
       const hasValidContent = checkValidContent(result.data, currentTab);
-
-      console.log('Has valid content:', hasValidContent);
-      console.log('Content validation details:', {
-        title: result.data?.title,
-        titleValid: result.data?.title && result.data.title !== 'Product Title' && result.data.title.trim().length > 0,
-        description: result.data?.description?.substring(0, 100) + '...',
-        descriptionValid: result.data?.description && result.data.description !== 'Product description will be generated here.' && result.data.description.trim().length > 0
-      });
 
       if (hasValidContent) {
         // Display results
@@ -851,11 +767,22 @@ function populateResults(sections) {
 
   try {
     if (currentTab === 'auction') {
-      auctionProcessor.populateResults(sections);
+      if (auctionProcessor && auctionProcessor.populateResults) {
+        auctionProcessor.populateResults(sections);
+      }
     } else if (currentTab === 'ecommerce') {
-      ecommerceProcessor.populateResults(sections);
+      if (ecommerceProcessor && ecommerceProcessor.populateResults) {
+        ecommerceProcessor.populateResults(sections);
+      }
     } else if (currentTab === 'autos') {
-      autosProcessor.populateResults(sections);
+      if (autosProcessor && autosProcessor.populateResults) {
+        autosProcessor.populateResults(sections);
+      }
+    } else if (currentTab === 'health') {
+      // Health tab uses ecommerce processor for UI display
+      if (ecommerceProcessor && ecommerceProcessor.populateResults) {
+        ecommerceProcessor.populateResults(sections);
+      }
     }
   } catch (error) {
     console.error('Error in processor populateResults:', error);
@@ -1427,7 +1354,9 @@ function updateUIForTab(tab) {
         'Upload your product photos to generate optimized ecommerce listings with competitive pricing and compelling descriptions.';
 
     // Update pricing section for ecommerce
-    ecommerceProcessor.updateUI();
+    if (ecommerceProcessor && ecommerceProcessor.updateUI) {
+      ecommerceProcessor.updateUI();
+    }
   } else if (tab === 'auction') {
     // Update upload section text for auction
     if (uploadTitle) uploadTitle.textContent = 'Upload Product Images';
@@ -1436,7 +1365,9 @@ function updateUIForTab(tab) {
         'Drag and drop product photos to get started. We support JPG, PNG, and HEIC. Your uploads are private and secure.';
 
     // Update pricing section for auction
-    auctionProcessor.updateUI();
+    if (auctionProcessor && auctionProcessor.updateUI) {
+      auctionProcessor.updateUI();
+    }
   } else if (tab === 'health') {
     // Update upload section text for health/pharmaceutical
     if (uploadTitle) uploadTitle.textContent = 'Upload Medication Images';
@@ -1445,7 +1376,9 @@ function updateUIForTab(tab) {
         'Upload medication packaging photos to generate accurate pharmaceutical listings with proper dosage, ingredients, and safety information.';
 
     // Update pricing section for health (use ecommerce processor for now)
-    ecommerceProcessor.updateUI();
+    if (ecommerceProcessor && ecommerceProcessor.updateUI) {
+      ecommerceProcessor.updateUI();
+    }
   } else if (tab === 'autos') {
     // Show coming soon message for autos
     showToast('Autos functionality coming soon!', 'info');
@@ -1457,7 +1390,9 @@ function updateUIForTab(tab) {
         'Upload vehicle photos to generate automotive listings with market valuations and detailed specifications.';
 
     // Update pricing section for autos
-    autosProcessor.updateUI();
+    if (autosProcessor && autosProcessor.updateUI) {
+      autosProcessor.updateUI();
+    }
   }
 }
 
@@ -1520,11 +1455,22 @@ function downloadResult() {
   // Create download content based on current tab using processors
   let pricingSection = '';
   if (currentTab === 'auction') {
-    pricingSection = auctionProcessor.getDownloadContent();
+    if (auctionProcessor && auctionProcessor.getDownloadContent) {
+      pricingSection = auctionProcessor.getDownloadContent();
+    }
   } else if (currentTab === 'ecommerce') {
-    pricingSection = ecommerceProcessor.getDownloadContent();
+    if (ecommerceProcessor && ecommerceProcessor.getDownloadContent) {
+      pricingSection = ecommerceProcessor.getDownloadContent();
+    }
   } else if (currentTab === 'autos') {
-    pricingSection = autosProcessor.getDownloadContent();
+    if (autosProcessor && autosProcessor.getDownloadContent) {
+      pricingSection = autosProcessor.getDownloadContent();
+    }
+  } else if (currentTab === 'health') {
+    // Health tab uses ecommerce processor for download content
+    if (ecommerceProcessor && ecommerceProcessor.getDownloadContent) {
+      pricingSection = ecommerceProcessor.getDownloadContent();
+    }
   }
 
   // Add currency information

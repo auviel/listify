@@ -30,12 +30,14 @@ class ListingController {
         businessType: req.body.businessType,
         hasAiPrompt: !!req.body.aiPrompt,
         fileNames: req.files ? req.files.map(f => f.originalname) : [],
-        fileDetails: req.files ? req.files.map(f => ({
-          name: f.originalname,
-          size: f.size,
-          type: f.mimetype,
-          fieldname: f.fieldname
-        })) : []
+        fileDetails: req.files
+          ? req.files.map(f => ({
+            name: f.originalname,
+            size: f.size,
+            type: f.mimetype,
+            fieldname: f.fieldname
+          }))
+          : []
       });
 
       // Validate request

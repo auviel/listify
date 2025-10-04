@@ -2,7 +2,7 @@ const ClaudeService = require('./claudeService');
 const config = require('../config');
 
 class HealthService {
-  constructor() {
+  constructor () {
     this.claudeService = new ClaudeService();
   }
 
@@ -12,32 +12,28 @@ class HealthService {
    * @param {string} prompt - Custom prompt (optional)
    * @returns {Promise<Object>} Generated listing data
    */
-  async generateListing(images, prompt = null) {
+  async generateListing (images, prompt = null) {
     try {
       console.log(`[Health] Generating health listing with ${images.length} images`);
-      
+
       // Check if Claude API key is available
       if (!config.claude.apiKey) {
-        console.log(`[Health] Claude API key not available, using fallback`);
+        console.log('[Health] Claude API key not available, using fallback');
         return this.generateFallbackListing(images);
       }
-      
-      // Use custom prompt or generate health-specific prompt
-      const finalPrompt = prompt || this.generateHealthPrompt(images.length);
-      console.log(`[Health] Using prompt length: ${finalPrompt.length} characters`);
 
-      // Generate listing using Claude
-      const result = await this.claudeService.generateListing(images, 'health', finalPrompt);
-      
+      // Generate listing using Claude (let claudeService handle the prompt)
+      const result = await this.claudeService.generateListing(images, 'health');
+
       // Override the model used to show it's health-specific
       result.modelUsed = 'claude-health';
-      
+
       return result;
     } catch (error) {
-      console.error(`[Health] Error:`, error.message);
-      
+      console.error('[Health] Error:', error.message);
+
       // If Claude fails, try fallback
-      console.log(`[Health] Claude failed, using fallback listing`);
+      console.log('[Health] Claude failed, using fallback listing');
       return this.generateFallbackListing(images);
     }
   }
@@ -45,9 +41,9 @@ class HealthService {
   /**
    * Generate fallback health listing when Claude fails
    */
-  generateFallbackListing(images) {
-    console.log(`[Health] Generating fallback health listing`);
-    
+  generateFallbackListing (images) {
+    console.log('[Health] Generating fallback health listing');
+
     // Extract product name from image filename if available
     let productName = 'Medication Product';
     if (images && images.length > 0 && images[0].image_url && images[0].image_url.url) {
@@ -58,7 +54,7 @@ class HealthService {
         productName = 'Voltaren Retard 100mg Tablets Diclofenac Sodium';
       }
     }
-    
+
     return {
       success: true,
       data: {
@@ -91,14 +87,14 @@ class HealthService {
   /**
    * Generate request ID
    */
-  generateRequestId() {
+  generateRequestId () {
     return Math.random().toString(36).substring(2, 15);
   }
 
   /**
    * Generate health-specific prompt
    */
-  generateHealthPrompt(imageCount) {
+  generateHealthPrompt (imageCount) {
     const imageText = imageCount === 1 ? 'this medication image' : `these ${imageCount} medication images`;
 
     return `You are a pharmaceutical and medical product specialist. Your task is to analyze medication and health product images for accurate ecommerce listings.
@@ -162,9 +158,9 @@ After extracting all information, format it as a health product listing using th
   /**
    * Handle health service errors
    */
-  handleHealthError(error) {
-    console.error(`[Health] Service error:`, error);
-    
+  handleHealthError (error) {
+    console.error('[Health] Service error:', error);
+
     if (error.message.includes('Claude API error')) {
       return new Error('Health analysis service temporarily unavailable. Please try again later.');
     } else if (error.message.includes('Invalid Claude API key')) {

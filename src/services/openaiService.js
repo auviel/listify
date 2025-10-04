@@ -1,5 +1,4 @@
 const OpenAI = require('openai');
-const ClaudeService = require('./claudeService');
 const config = require('../config');
 
 /**
@@ -24,7 +23,7 @@ class OpenAIService {
   async generateListing (images, businessType = 'auction', prompt = null, originalFiles = null) {
     try {
       console.log(`[AI] Generating listing for ${businessType} with ${images.length} images`);
-      console.log(`[AI] Image details:`, images.map(img => ({
+      console.log('[AI] Image details:', images.map(img => ({
         type: img.type,
         hasImageUrl: !!img.image_url,
         urlType: img.image_url?.url?.startsWith('data:') ? 'base64' : 'url',
@@ -38,41 +37,41 @@ class OpenAIService {
       // Try GPT-4o-mini first (cost-effective)
       let completion;
       let modelUsed = 'gpt-4o-mini';
-      
+
       try {
-        console.log(`[OpenAI] Attempting with GPT-4o-mini first...`);
+        console.log('[OpenAI] Attempting with GPT-4o-mini first...');
         completion = await this.generateWithModel('gpt-4o-mini', finalPrompt, images);
-        
+
         // Check if the response is generic/mock data
         const response = completion.choices[0].message.content;
         console.log(`[OpenAI] GPT-4o-mini response: ${response}`);
         const isGenericResponse = this.isGenericResponse(response);
-        
+
         if (isGenericResponse) {
-          console.log(`[OpenAI] GPT-4o-mini produced generic response, upgrading to GPT-4o...`);
+          console.log('[OpenAI] GPT-4o-mini produced generic response, upgrading to GPT-4o...');
           completion = await this.generateWithModel('gpt-4o', finalPrompt, images);
           modelUsed = 'gpt-4o';
-          
+
           // Check if GPT-4o also produced a poor response
           const gpt4oResponse = completion.choices[0].message.content;
           console.log(`[OpenAI] GPT-4o response: ${gpt4oResponse}`);
           const isGpt4oGeneric = this.isGenericResponse(gpt4oResponse);
-          
+
           if (isGpt4oGeneric) {
-            console.log(`[OpenAI] Both models produced poor responses, using fallback content...`);
+            console.log('[OpenAI] Both models produced poor responses, using fallback content...');
             completion = this.generateFallbackResponse(images, businessType, originalFiles);
             modelUsed = 'fallback';
           }
         } else {
-          console.log(`[OpenAI] GPT-4o-mini produced good response, using it.`);
+          console.log('[OpenAI] GPT-4o-mini produced good response, using it.');
         }
       } catch (error) {
-        console.log(`[OpenAI] GPT-4o-mini failed, falling back to GPT-4o...`);
+        console.log('[OpenAI] GPT-4o-mini failed, falling back to GPT-4o...');
         try {
           completion = await this.generateWithModel('gpt-4o', finalPrompt, images);
           modelUsed = 'gpt-4o';
         } catch (gpt4oError) {
-          console.log(`[OpenAI] GPT-4o also failed, using fallback content...`);
+          console.log('[OpenAI] GPT-4o also failed, using fallback content...');
           completion = this.generateFallbackResponse(images, businessType, originalFiles);
           modelUsed = 'fallback';
         }
@@ -82,11 +81,11 @@ class OpenAIService {
       console.log(`[OpenAI] Final response from ${modelUsed}: ${response.length} characters`);
       console.log(`[OpenAI] Response preview: ${response.substring(0, 200)}...`);
       console.log(`[OpenAI] Full response: ${response}`);
-      
+
       const sections = this.parseResponse(response, businessType);
-      console.log(`[OpenAI] Parsed sections:`, {
+      console.log('[OpenAI] Parsed sections:', {
         title: sections.title,
-        description: sections.description?.substring(0, 100) + '...',
+        description: `${sections.description?.substring(0, 100)}...`,
         hasTitle: !!sections.title,
         hasDescription: !!sections.description,
         modelUsed
@@ -100,7 +99,7 @@ class OpenAIService {
         modelUsed
       };
     } catch (error) {
-      console.error(`[OpenAI] All models failed:`, error.message);
+      console.error('[OpenAI] All models failed:', error.message);
       throw this.handleOpenAIError(error);
     }
   }
@@ -111,7 +110,7 @@ class OpenAIService {
   async generateWithModel (model, prompt, images) {
     return await Promise.race([
       this.client.chat.completions.create({
-        model: model,
+        model,
         messages: [
           {
             role: 'system',
@@ -151,33 +150,33 @@ class OpenAIService {
     ];
 
     const responseLower = response.toLowerCase();
-    const hasGenericPatterns = genericPatterns.some(pattern => 
+    const hasGenericPatterns = genericPatterns.some(pattern =>
       responseLower.includes(pattern.toLowerCase())
     );
 
     // Check for refusal responses
     const refusalPatterns = [
-      "i can't assist",
-      "i'm sorry",
-      "i cannot help",
-      "i'm not able to",
-      "i can't help",
-      "i cannot assist",
-      "i'm unable to",
-      "i can't provide",
-      "i cannot provide"
+      'i can\'t assist',
+      'i\'m sorry',
+      'i cannot help',
+      'i\'m not able to',
+      'i can\'t help',
+      'i cannot assist',
+      'i\'m unable to',
+      'i can\'t provide',
+      'i cannot provide'
     ];
 
-    const hasRefusalPatterns = refusalPatterns.some(pattern => 
+    const hasRefusalPatterns = refusalPatterns.some(pattern =>
       responseLower.includes(pattern.toLowerCase())
     );
 
     // Also check if response is too short or generic
     const isTooShort = response.length < 500;
-    const hasGenericStructure = response.includes('Brand Product') && 
+    const hasGenericStructure = response.includes('Brand Product') &&
                                response.includes('Quality Accessories');
 
-    console.log(`[OpenAI] Generic response check:`, {
+    console.log('[OpenAI] Generic response check:', {
       hasGenericPatterns,
       hasRefusalPatterns,
       isTooShort,
@@ -193,10 +192,10 @@ class OpenAIService {
    */
   generateFallbackResponse (images, businessType, originalFiles = null) {
     console.log(`[OpenAI] Generating fallback response for ${businessType}`);
-    
+
     // Try to extract product info from original filename first
     let productName = 'Product';
-    
+
     if (originalFiles && originalFiles.length > 0) {
       const originalFilename = originalFiles[0].originalname || '';
       console.log(`[OpenAI] Using original filename: ${originalFilename}`);
@@ -207,13 +206,13 @@ class OpenAIService {
       const filename = this.extractFilenameFromUrl(imageUrl) || 'product';
       productName = this.cleanFilename(filename);
     }
-    
+
     console.log(`[OpenAI] Extracted product name: ${productName}`);
-    
+
     // Create more specific fallback content based on product name
     let specificDescription = '';
     let specificPricing = { regular: '$29.99', sale: '$24.99', wholesale: '$19.99' };
-    
+
     if (productName.toLowerCase().includes('arthrotec')) {
       specificDescription = `<h4>${productName}</h4>
 <p>This medication contains Diclofenac and Misoprostol, commonly used for arthritis pain relief. Please verify the exact dosage and quantity from the packaging.</p>
@@ -249,7 +248,7 @@ class OpenAIService {
 <li>Please check packaging for complete contents</li>
 </ul>`;
     }
-    
+
     const fallbackResponse = {
       choices: [{
         message: {
@@ -264,7 +263,7 @@ class OpenAIService {
       }],
       usage: { prompt_tokens: 100, completion_tokens: 200, total_tokens: 300 }
     };
-    
+
     return fallbackResponse;
   }
 
@@ -301,7 +300,7 @@ class OpenAIService {
     if (cleaned.toLowerCase().includes('arthrotec')) {
       // Extract the meaningful parts: ARTHROTEC 75mg 20 Tablets Diclofenac Misoprostol
       const parts = cleaned.split(' ');
-      const meaningfulParts = parts.filter(part => 
+      const meaningfulParts = parts.filter(part =>
         part.toLowerCase().includes('arthrotec') ||
         part.includes('mg') ||
         part.includes('tablets') ||
@@ -571,7 +570,7 @@ IMPORTANT: Write the description in HTML format only. Use <strong> tags for head
           sections.historicSalesData = jsonData.historic_sales_data || 'Ecommerce market research data will be included here.';
           sections.description = jsonData.description_markdown || 'Product description will be generated here.';
           sections.tags = Array.isArray(jsonData.tags) ? jsonData.tags.join(', ') : 'product, item, listing';
-          
+
           // Add validation flag to indicate if this is fallback data
           sections.isFallbackData = this.isFallbackData(sections);
         } else {
@@ -756,7 +755,7 @@ IMPORTANT: Write the description in HTML format only. Use <strong> tags for head
     }
 
     // Check for common fallback patterns
-    const hasFallbackTitle = sections.title === 'Product Title' || 
+    const hasFallbackTitle = sections.title === 'Product Title' ||
       sections.title === 'Product' ||
       sections.title === 'Premium Product' ||
       sections.title === 'Vintage Item' ||

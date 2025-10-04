@@ -17,7 +17,7 @@ class ImageService {
     try {
       this.sharp = require('sharp');
       console.log('✅ Sharp image processing available');
-      
+
       // Test WebP support
       this.testWebPSupport();
     } catch (error) {
@@ -69,20 +69,20 @@ class ImageService {
   async processImage (file) {
     try {
       console.log(`Processing image: ${file.originalname}, type: ${file.mimetype}, size: ${file.size}`);
-      
+
       // Check if it's a WebP file and handle it specially
       if (file.mimetype === 'image/webp' || file.originalname.toLowerCase().endsWith('.webp')) {
         console.log('WebP image detected, using special handling');
-        
+
         // For WebP files, try to convert to JPEG for better compatibility
         if (this.sharp) {
           try {
             const jpegBuffer = await this.sharp(file.buffer)
               .jpeg({ quality: 85 })
               .toBuffer();
-            
+
             console.log(`WebP converted to JPEG: ${file.size} -> ${jpegBuffer.length} bytes`);
-            
+
             // Use the converted JPEG buffer
             file.buffer = jpegBuffer;
             file.mimetype = 'image/jpeg';
@@ -115,7 +115,7 @@ class ImageService {
       }
     } catch (error) {
       console.error(`Image processing failed for ${file.originalname}:`, error);
-      
+
       // Final fallback to base64 without compression
       const fallbackUrl = `data:${file.mimetype || 'image/jpeg'};base64,${file.buffer.toString('base64')}`;
       return {

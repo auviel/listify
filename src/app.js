@@ -100,13 +100,11 @@ class App {
       // Serve app for /app routes
       if (req.path.startsWith('/app')) {
         res.sendFile(path.join(config.paths.public, 'index.html'));
-      }
-      // Serve 404 for API routes
-      else if (req.path.startsWith('/api')) {
+      } else if (req.path.startsWith('/api')) {
+        // Serve 404 for API routes
         ErrorHandler.handleNotFound(req, res);
-      }
-      // For all other routes, serve 404 (landing page is handled by specific route)
-      else {
+      } else {
+        // For all other routes, serve 404 (landing page is handled by specific route)
         ErrorHandler.handleNotFound(req, res);
       }
     });
