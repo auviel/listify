@@ -3,6 +3,7 @@ const cors = require('cors');
 const path = require('path');
 const config = require('./config');
 const ErrorHandler = require('./middleware/errorHandler');
+const Logger = require('./utils/logger');
 
 /**
  * Express Application Setup
@@ -137,24 +138,31 @@ class App {
     return new Promise((resolve, reject) => {
       try {
         const server = this.app.listen(port, () => {
-          // console.log(`🚀 Auviel Upload Tool server running on port ${port}`);
-          // console.log(`📁 Environment: ${config.server.env}`);
-          // console.log(`🔑 OpenAI API: ${config.openai.apiKey ? 'Configured' : 'Not configured'}`);
-          // console.log(`📦 Blob Storage: ${config.blob.enabled ? 'Enabled' : 'Disabled'}`);
+          Logger.success(`🚀 Auviel Upload Tool server running on port ${port}`);
+          Logger.info(`📁 Environment: ${config.server.env}`);
+          Logger.info(`🔑 OpenAI API: ${config.openai.apiKey ? 'Configured' : 'Not configured'}`);
+          Logger.info(`📦 Blob Storage: ${config.blob.enabled ? 'Enabled' : 'Disabled'}`);
+          
+          // Show localhost URL for development
+          if (config.server.env === 'development') {
+            Logger.info(`🌐 Local server: http://localhost:${port}`);
+            Logger.info(`🌐 App URL: http://localhost:${port}/app`);
+            Logger.info(`🌐 Landing page: http://localhost:${port}/`);
+          }
 
           if (config.openai.apiKey) {
-            // console.log(`🔑 API Key starts with: ${config.openai.apiKey.substring(0, 7)}...`);
+            Logger.debug(`🔑 API Key starts with: ${config.openai.apiKey.substring(0, 7)}...`);
           }
 
           resolve(server);
         });
 
         server.on('error', (error) => {
-          // console.error('Server error:', error);
+          Logger.error('Server error:', error);
           reject(error);
         });
       } catch (error) {
-        // console.error('Failed to start server:', error);
+        Logger.error('Failed to start server:', error);
         reject(error);
       }
     });

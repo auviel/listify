@@ -1,5 +1,8 @@
+/* eslint-disable no-console */
 const OpenAI = require('openai');
 const config = require('../config');
+const Logger = require('../utils/logger');
+const CONSTANTS = require('../constants');
 
 /**
  * OpenAI Service for handling AI operations
@@ -20,10 +23,10 @@ class OpenAIService {
    * @param {string} prompt - Custom prompt (optional)
    * @returns {Promise<Object>} Generated listing data
    */
-  async generateListing (images, businessType = 'auction', prompt = null, originalFiles = null) {
+  async generateListing (images, businessType = CONSTANTS.BUSINESS_TYPES.AUCTION, prompt = null, originalFiles = null) {
     try {
-      console.log(`[AI] Generating listing for ${businessType} with ${images.length} images`);
-      console.log('[AI] Image details:', images.map(img => ({
+      Logger.ai('OpenAI', `Generating listing for ${businessType} with ${images.length} images`);
+      Logger.debug('Image details:', images.map(img => ({
         type: img.type,
         hasImageUrl: !!img.image_url,
         urlType: img.image_url?.url?.startsWith('data:') ? 'base64' : 'url',
@@ -32,14 +35,14 @@ class OpenAIService {
 
       // Use custom prompt or generate default based on business type
       const finalPrompt = prompt || this.generatePrompt(businessType, images.length);
-      console.log(`[AI] Using prompt length: ${finalPrompt.length} characters`);
+      Logger.debug(`Using prompt length: ${finalPrompt.length} characters`);
 
       // Try GPT-4o-mini first (cost-effective)
       let completion;
       let modelUsed = 'gpt-4o-mini';
 
       try {
-        console.log('[OpenAI] Attempting with GPT-4o-mini first...');
+        Logger.ai('OpenAI', 'Attempting with GPT-4o-mini first...');
         completion = await this.generateWithModel('gpt-4o-mini', finalPrompt, images);
 
         // Check if the response is generic/mock data
@@ -336,9 +339,9 @@ class OpenAIService {
     const imageText = imageCount === 1 ? 'this image' : `these ${imageCount} images`;
 
     switch (businessType) {
-    case 'ecommerce':
+    case CONSTANTS.BUSINESS_TYPES.ECOMMERCE:
       return this.generateEcommercePrompt(imageText);
-    case 'autos':
+    case CONSTANTS.BUSINESS_TYPES.AUTOS:
       return this.generateAutosPrompt(imageText);
     default:
       return this.generateAuctionPrompt(imageText);
@@ -555,7 +558,7 @@ IMPORTANT: Write the description in HTML format only. Use <strong> tags for head
   parseResponse (response, businessType) {
     const sections = {};
 
-    if (businessType === 'ecommerce') {
+    if (businessType === CONSTANTS.BUSINESS_TYPES.ECOMMERCE) {
       // Try to parse as JSON first
       try {
         const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
@@ -613,7 +616,7 @@ IMPORTANT: Write the description in HTML format only. Use <strong> tags for head
         sections.description = this.extractSection(response, patterns.productDescription, 'Product description will be generated here.');
         sections.tags = this.extractSection(response, patterns.productTags, 'product, item, listing');
       }
-    } else if (businessType === 'autos') {
+    } else if (businessType === CONSTANTS.BUSINESS_TYPES.AUTOS) {
       const patterns = {
         title: /🔹\s*\*\*Title:\*\*\s*([^\n\r]+)/i,
         marketValue: /🔹\s*\*\*Market Value:\*\*\s*([^\n\r]+)/i,

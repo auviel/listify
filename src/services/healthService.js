@@ -1,5 +1,7 @@
+/* eslint-disable no-console */
 const ClaudeService = require('./claudeService');
 const config = require('../config');
+const Logger = require('../utils/logger');
 
 class HealthService {
   constructor () {
@@ -14,11 +16,11 @@ class HealthService {
    */
   async generateListing (images, prompt = null) {
     try {
-      console.log(`[Health] Generating health listing with ${images.length} images`);
+      Logger.ai('Health', `Generating health listing with ${images.length} images`);
 
       // Check if Claude API key is available
       if (!config.claude.apiKey) {
-        console.log('[Health] Claude API key not available, using fallback');
+        Logger.warn('Claude API key not available, using fallback');
         return this.generateFallbackListing(images);
       }
 
@@ -33,7 +35,7 @@ class HealthService {
       console.error('[Health] Error:', error.message);
 
       // If Claude fails, try fallback
-      console.log('[Health] Claude failed, using fallback listing');
+      Logger.warn('Claude failed, using fallback listing');
       return this.generateFallbackListing(images);
     }
   }
@@ -42,7 +44,7 @@ class HealthService {
    * Generate fallback health listing when Claude fails
    */
   generateFallbackListing (images) {
-    console.log('[Health] Generating fallback health listing');
+    Logger.debug('Generating fallback health listing');
 
     // Extract product name from image filename if available
     let productName = 'Medication Product';

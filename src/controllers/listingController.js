@@ -1,7 +1,9 @@
+/* eslint-disable no-console */
 const OpenAIService = require('../services/openaiService');
 const HealthService = require('../services/healthService');
 const ImageService = require('../services/imageService');
 const config = require('../config');
+const Logger = require('../utils/logger');
 
 /**
  * Listing Controller for handling product listing generation
@@ -25,7 +27,8 @@ class ListingController {
 
     try {
       // Debug logging for troubleshooting
-      console.log(`[${requestId}] Request received:`, {
+      Logger.debug('Request received:', {
+        requestId,
         filesCount: req.files ? req.files.length : 0,
         businessType: req.body.businessType,
         hasAiPrompt: !!req.body.aiPrompt,
@@ -42,7 +45,7 @@ class ListingController {
 
       // Validate request
       if (!req.files || req.files.length === 0) {
-        console.log(`[${requestId}] No files received`);
+        Logger.warn('No files received');
         return res.status(400).json({
           success: false,
           error: 'No images uploaded',
@@ -52,10 +55,10 @@ class ListingController {
       }
 
       // Process images
-      console.log(`[${requestId}] Processing ${req.files.length} images`);
+      Logger.debug(`Processing ${req.files.length} images`);
       const processedImages = await this.imageService.processImages(req.files);
-      console.log(`[${requestId}] Processed ${processedImages.length} images successfully`);
-      console.log(`[${requestId}] Processed image details:`, processedImages.map(img => ({
+      Logger.debug(`Processed ${processedImages.length} images successfully`);
+      Logger.debug('Processed image details:', processedImages.map(img => ({
         type: img.type,
         hasImageUrl: !!img.image_url,
         urlLength: img.image_url?.url?.length || 0

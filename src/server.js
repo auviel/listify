@@ -2,33 +2,35 @@
 
 const App = require('./app');
 const config = require('./config');
+const Logger = require('./utils/logger');
 
 /**
  * Server Entry Point
  */
 async function startServer () {
   try {
-    // console.log('🚀 Starting Auviel Upload Tool...');
-    // console.log(`📁 Environment: ${config.server.env}`);
-    // console.log(`🔧 Node.js version: ${process.version}`);
+    Logger.info('🚀 Starting Auviel Upload Tool...');
+    Logger.info(`📁 Environment: ${config.server.env}`);
+    Logger.info(`🔧 Node.js version: ${process.version}`);
+
     // Create and start the application
     const app = new App();
     const server = await app.start(config.server.port);
     // Graceful shutdown handling
     const gracefulShutdown = (signal) => {
-      // console.log(`\n🛑 Received ${signal}. Starting graceful shutdown...`);
+      Logger.warn(`🛑 Received ${signal}. Starting graceful shutdown...`);
       server.close((err) => {
         if (err) {
-          // console.error('❌ Error during server shutdown:', err);
+          Logger.error('❌ Error during server shutdown:', err);
           process.exit(1);
         }
-        // console.log('✅ Server closed successfully');
+        Logger.success('✅ Server closed successfully');
         process.exit(0);
       });
 
       // Force close after 10 seconds
       setTimeout(() => {
-        // console.error('⚠️ Forced shutdown after timeout');
+        Logger.error('⚠️ Forced shutdown after timeout');
         process.exit(1);
       }, 10000);
     };
@@ -39,7 +41,7 @@ async function startServer () {
 
     // Handle uncaught exceptions
     process.on('uncaughtException', (error) => {
-      // console.error('💥 Uncaught Exception:', error);
+      Logger.error('💥 Uncaught Exception:', error);
       if (error) {
         gracefulShutdown('uncaughtException');
       }
@@ -47,11 +49,11 @@ async function startServer () {
 
     // Handle unhandled promise rejections
     process.on('unhandledRejection', (reason, promise) => {
-      // console.error('💥 Unhandled Rejection at:', promise, 'reason:', reason);
+      Logger.error('💥 Unhandled Rejection at:', promise, 'reason:', reason);
       gracefulShutdown('unhandledRejection');
     });
   } catch (error) {
-    // console.error('💥 Failed to start server:', error);
+    Logger.error('💥 Failed to start server:', error);
     process.exit(1);
   }
 }

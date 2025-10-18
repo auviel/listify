@@ -1,5 +1,8 @@
+/* eslint-disable no-console */
 const Anthropic = require('@anthropic-ai/sdk');
 const config = require('../config');
+const Logger = require('../utils/logger');
+const CONSTANTS = require('../constants');
 
 class ClaudeService {
   constructor () {
@@ -15,19 +18,19 @@ class ClaudeService {
    * @param {string} prompt - Custom prompt (optional)
    * @returns {Promise<Object>} Generated listing data
    */
-  async generateListing (images, businessType = 'ecommerce', prompt = null) {
+  async generateListing (images, businessType = CONSTANTS.BUSINESS_TYPES.ECOMMERCE, prompt = null) {
     try {
-      console.log(`[Claude] Generating listing for ${businessType} with ${images.length} images`);
+      Logger.ai('Claude', `Generating listing for ${businessType} with ${images.length} images`);
 
       // Use custom prompt or generate default based on business type
       const finalPrompt = prompt || this.generatePrompt(businessType, images.length);
-      console.log(`[Claude] Using prompt length: ${finalPrompt.length} characters`);
-      console.log(`[Claude] Custom prompt provided: ${!!prompt}`);
-      console.log(`[Claude] Prompt preview: ${finalPrompt.substring(0, 100)}...`);
+      Logger.debug(`Using prompt length: ${finalPrompt.length} characters`);
+      Logger.debug(`Custom prompt provided: ${!!prompt}`);
+      Logger.debug(`Prompt preview: ${finalPrompt.substring(0, 100)}...`);
 
       // Convert images to Claude format
       const claudeImages = await this.convertImagesToClaudeFormat(images);
-      console.log(`[Claude] Converted ${claudeImages.length} images to Claude format`);
+      Logger.debug(`Converted ${claudeImages.length} images to Claude format`);
 
       const completion = await this.client.messages.create({
         model: config.claude.model,
@@ -44,12 +47,12 @@ class ClaudeService {
       });
 
       const response = completion.content[0].text;
-      console.log(`[Claude] Response length: ${response.length} characters`);
-      console.log(`[Claude] Response preview: ${response.substring(0, 200)}...`);
+      Logger.debug(`Response length: ${response.length} characters`);
+      Logger.debug(`Response preview: ${response.substring(0, 200)}...`);
 
       // Parse the response using the same parser as OpenAI
       const sections = this.parseResponse(response, businessType);
-      console.log('[Claude] Parsed sections:', {
+      Logger.debug('Parsed sections:', {
         title: sections.title,
         description: `${sections.description?.substring(0, 100)}...`,
         hasTitle: !!sections.title,
@@ -149,9 +152,9 @@ class ClaudeService {
     const imageText = imageCount === 1 ? 'this image' : `these ${imageCount} images`;
 
     switch (businessType) {
-    case 'ecommerce':
+    case CONSTANTS.BUSINESS_TYPES.ECOMMERCE:
       return this.generateEcommercePrompt(imageText);
-    case 'autos':
+    case CONSTANTS.BUSINESS_TYPES.AUTOS:
       return this.generateAutosPrompt(imageText);
     case 'health':
       return this.generateHealthPrompt(imageText);

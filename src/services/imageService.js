@@ -1,5 +1,7 @@
+/* eslint-disable no-console */
 const { put } = require('@vercel/blob');
 const config = require('../config');
+const Logger = require('../utils/logger');
 
 /**
  * Image Processing Service
@@ -16,12 +18,12 @@ class ImageService {
   initializeSharp () {
     try {
       this.sharp = require('sharp');
-      console.log('✅ Sharp image processing available');
+      Logger.success('Sharp image processing available');
 
       // Test WebP support
       this.testWebPSupport();
     } catch (error) {
-      console.warn('⚠️ Sharp not available, using fallback compression');
+      Logger.warn('Sharp not available, using fallback compression');
     }
   }
 
@@ -33,9 +35,9 @@ class ImageService {
       // Create a small test buffer to check WebP support
       const testBuffer = Buffer.from('test');
       this.sharp(testBuffer).webp();
-      console.log('✅ WebP support available in Sharp');
+      Logger.success('WebP support available in Sharp');
     } catch (error) {
-      console.warn('⚠️ WebP support not available in Sharp:', error.message);
+      Logger.warn('WebP support not available in Sharp:', error.message);
     }
   }
 
@@ -68,11 +70,11 @@ class ImageService {
    */
   async processImage (file) {
     try {
-      console.log(`Processing image: ${file.originalname}, type: ${file.mimetype}, size: ${file.size}`);
+      Logger.debug(`Processing image: ${file.originalname}, type: ${file.mimetype}, size: ${file.size}`);
 
       // Check if it's a WebP file and handle it specially
       if (file.mimetype === 'image/webp' || file.originalname.toLowerCase().endsWith('.webp')) {
-        console.log('WebP image detected, using special handling');
+        Logger.debug('WebP image detected, using special handling');
 
         // For WebP files, try to convert to JPEG for better compatibility
         if (this.sharp) {
@@ -81,7 +83,7 @@ class ImageService {
               .jpeg({ quality: 85 })
               .toBuffer();
 
-            console.log(`WebP converted to JPEG: ${file.size} -> ${jpegBuffer.length} bytes`);
+            Logger.debug(`WebP converted to JPEG: ${file.size} -> ${jpegBuffer.length} bytes`);
 
             // Use the converted JPEG buffer
             file.buffer = jpegBuffer;
