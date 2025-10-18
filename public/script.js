@@ -482,6 +482,38 @@ function handleDrop (event) {
   processFiles(files);
 }
 
+// Compress image to reduce file size
+async function compressImage(file, maxWidth = 1920, maxHeight = 1920, quality = 0.8) {
+  return new Promise((resolve) => {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const img = new Image();
+    
+    img.onload = function() {
+      // Calculate new dimensions while maintaining aspect ratio
+      let { width, height } = img;
+      
+      if (width > maxWidth || height > maxHeight) {
+        const ratio = Math.min(maxWidth / width, maxHeight / height);
+        width *= ratio;
+        height *= ratio;
+      }
+      
+      canvas.width = width;
+      canvas.height = height;
+      
+      // Draw and compress
+      ctx.drawImage(img, 0, 0, width, height);
+      
+      canvas.toBlob((blob) => {
+        resolve(blob);
+      }, 'image/jpeg', quality);
+    };
+    
+    img.src = URL.createObjectURL(file);
+  });
+}
+
 // Process uploaded files
 async function processFiles (files) {
   const imageFiles = files.filter(
@@ -533,6 +565,23 @@ async function processFiles (files) {
         }
       } else {
         // File is not HEIC/HEIF, use as-is
+      }
+
+      // Compress image if it's larger than 5MB
+      if (processedFile.size > 5 * 1024 * 1024) {
+        showToast('Compressing large image...', 'info');
+        try {
+          const compressedBlob = await compressImage(processedFile);
+          // Create a new File object with the compressed blob
+          processedFile = new File([compressedBlob], processedFile.name, {
+            type: 'image/jpeg',
+            lastModified: processedFile.lastModified
+          });
+          showToast('Image compressed successfully!', 'success');
+        } catch (compressionError) {
+          console.error('Image compression failed:', compressionError);
+          showToast('Compression failed, using original file', 'warning');
+        }
       }
 
       const reader = new FileReader();

@@ -69,21 +69,40 @@ class ApiService {
    * @returns {Promise<Object>} Error data
    */
   async handleErrorResponse(response) {
+    let errorData;
+    
     try {
-      return await response.json();
+      // Clone the response to avoid consuming the body stream
+      const responseClone = response.clone();
+      errorData = await responseClone.json();
     } catch (parseError) {
       // Handle non-JSON responses
-      const textResponse = await response.text();
-      if (response.status === 413) {
-        return {
-          error: 'Image too large. Please try with a smaller image or compress it before uploading.'
-        };
-      } else {
-        return {
-          error: `Server error (${response.status}): ${textResponse || 'Unknown error'}`
-        };
+      try {
+        const textResponse = await response.text();
+        if (response.status === 413) {
+          errorData = {
+            error: 'Image too large. Please try with a smaller image or compress it before uploading.'
+          };
+        } else {
+          errorData = {
+            error: `Server error (${response.status}): ${textResponse || 'Unknown error'}`
+          };
+        }
+      } catch (textError) {
+        // If both JSON and text parsing fail, provide a generic error
+        if (response.status === 413) {
+          errorData = {
+            error: 'Image too large. Please try with a smaller image or compress it before uploading.'
+          };
+        } else {
+          errorData = {
+            error: `Server error (${response.status}): Unable to parse response`
+          };
+        }
       }
     }
+    
+    return errorData;
   }
 
   /**

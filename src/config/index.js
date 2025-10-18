@@ -30,7 +30,7 @@ const config = {
 
   // File Upload Configuration
   upload: {
-    maxFileSize: parseInt(process.env.MAX_FILE_SIZE) || 20 * 1024 * 1024, // 20MB
+    maxFileSize: parseInt(process.env.MAX_FILE_SIZE) || 50 * 1024 * 1024, // 50MB
     maxFiles: parseInt(process.env.MAX_FILES) || 10,
     allowedTypes: [
       'image/jpeg',

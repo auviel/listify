@@ -28,13 +28,13 @@ class App {
 
     // Body parsing middleware
     this.app.use(express.json({
-      limit: '50mb',
+      limit: '100mb',
       verify: (req, res, buf) => {
         req.rawBody = buf;
       }
     }));
     this.app.use(express.urlencoded({
-      limit: '50mb',
+      limit: '100mb',
       extended: true
     }));
 

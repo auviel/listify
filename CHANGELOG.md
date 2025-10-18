@@ -1,6 +1,38 @@
 # Listify by Auviel - Complete Changelog
 
-## Version 2.3.0 - Mobile Optimization & UI Improvements (Latest)
+## Version 2.3.1 - Browser Compatibility & Performance Fixes (Latest)
+
+**Release Date:** January 2025
+
+### 🔧 Browser Compatibility Fixes
+
+#### Cross-Browser Support
+- **Fixed Response Stream Error**: Resolved "body stream already read" error in Chrome and Edge
+- **Improved Error Handling**: Better error response parsing with response cloning
+- **Enhanced Payload Limits**: Increased server limits to handle larger images (50MB per file, 100MB total)
+- **Safari vs Chrome/Edge**: Fixed differences in how browsers handle response streams
+
+#### Performance Optimizations
+- **Smart Image Compression**: Automatic compression for images larger than 5MB
+- **Client-Side Processing**: Images are compressed before upload to reduce payload size
+- **Maintained Quality**: Compression maintains aspect ratio and visual quality
+- **Reduced Upload Time**: Smaller file sizes mean faster uploads and processing
+
+#### Technical Improvements
+- **Response Stream Management**: Proper handling of fetch response bodies across browsers
+- **Error Recovery**: Better fallback mechanisms when response parsing fails
+- **Memory Optimization**: Reduced memory usage during image processing
+- **Timeout Handling**: Improved request timeout management
+
+### 🐛 Bug Fixes
+- Fixed 413 "Content Too Large" errors in Chrome and Edge
+- Resolved response body consumption issues
+- Improved error messages for better user experience
+- Enhanced file upload reliability across all browsers
+
+---
+
+## Version 2.3.0 - Mobile Optimization & UI Improvements
 
 **Release Date:** January 2025
 
