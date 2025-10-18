@@ -8,18 +8,80 @@ class ApiService {
   }
 
   /**
+   * Compress image to reduce file size
+   * @param {File} file - Image file to compress
+   * @param {number} maxSizeMB - Maximum size in MB
+   * @returns {Promise<File>} Compressed image file
+   */
+  async compressImage(file, maxSizeMB = 4) {
+    return new Promise((resolve) => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      
+      img.onload = () => {
+        // Calculate new dimensions to fit within maxSizeMB
+        const maxSizeBytes = maxSizeMB * 1024 * 1024;
+        let { width, height } = img;
+        
+        // If file is already small enough, return as is
+        if (file.size <= maxSizeBytes) {
+          resolve(file);
+          return;
+        }
+        
+        // Calculate compression ratio needed
+        const compressionRatio = Math.sqrt(maxSizeBytes / file.size);
+        width = Math.floor(width * compressionRatio);
+        height = Math.floor(height * compressionRatio);
+        
+        // Set canvas dimensions
+        canvas.width = width;
+        canvas.height = height;
+        
+        // Draw and compress
+        ctx.drawImage(img, 0, 0, width, height);
+        
+        canvas.toBlob((blob) => {
+          const compressedFile = new File([blob], file.name, {
+            type: file.type,
+            lastModified: Date.now()
+          });
+          resolve(compressedFile);
+        }, file.type, 0.8); // 80% quality
+      };
+      
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  /**
    * Generate product listing
    * @param {FormData} formData - Form data with images and options
    * @returns {Promise<Object>} API response
    */
   async generateListing (formData) {
+    // Compress images before sending
+    const compressedFormData = new FormData();
+    
+    // Copy all non-file fields
+    for (const [key, value] of formData.entries()) {
+      if (value instanceof File) {
+        // Compress image files
+        const compressedFile = await this.compressImage(value, 4); // 4MB limit
+        compressedFormData.append(key, compressedFile);
+      } else {
+        compressedFormData.append(key, value);
+      }
+    }
+
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), this.timeout);
 
     try {
       const response = await fetch(`${this.baseURL}/generate`, {
         method: 'POST',
-        body: formData,
+        body: compressedFormData,
         signal: controller.signal
       });
 
