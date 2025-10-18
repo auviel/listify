@@ -179,15 +179,10 @@ class OpenAIService {
    */
   isGenericResponse (response) {
     const genericPatterns = [
-      'Brand Product',
       'Premium Product',
-      'Quality Accessories',
       'Standard Pack',
       'Discover Reliable Performance',
-      'Elevate your',
-      'high-quality accessory',
-      'general consumers',
-      'quality materials'
+      'Elevate your'
     ];
 
     const responseLower = response.toLowerCase();
@@ -215,7 +210,8 @@ class OpenAIService {
     // Also check if response is too short or generic
     const isTooShort = response.length < 500;
     const hasGenericStructure = response.includes('Brand Product') &&
-                               response.includes('Quality Accessories');
+                               response.includes('Quality Accessories') &&
+                               response.includes('Standard Pack');
 
     console.log('[OpenAI] Generic response check:', {
       hasGenericPatterns,
@@ -390,26 +386,29 @@ class OpenAIService {
    * Generate ecommerce prompt
    */
   generateEcommercePrompt (imageText) {
-    return `You are an OCR (Optical Character Recognition) specialist. Your task is to read and transcribe all visible text from product packaging images.
+    return `You are an expert ecommerce product listing specialist. Analyze the product image and create a professional ecommerce listing.
 
-OCR TASK: Read all visible text from ${imageText} and transcribe it exactly as it appears.
+TASK: Create a comprehensive ecommerce product listing based on the image analysis.
 
-REQUIRED TEXT EXTRACTION:
-- Read every word, number, and symbol visible on the packaging
-- Transcribe product names, dosages, quantities, and ingredients exactly as written
-- Include any regulatory text, warnings, or other visible information
-- Preserve the exact spelling and formatting of all text
+Generate an ecommerce listing based on your analysis of ${imageText}. Use this exact JSON format:
 
-IMPORTANT: This is purely a text reading and transcription task. You are not providing any advice, recommendations, or medical information. You are simply reading text that is visible on the packaging.
+\`\`\`json
+{
+  "name": "[SEO-optimized product title, max 60 chars]",
+  "regular_price": "[Standard retail price based on market research, e.g., $29.99]",
+  "sale_price": "[Discounted price for promotion, e.g., $24.99]",
+  "wholesale_price": "[Bulk purchase pricing, e.g., $19.99]",
+  "historic_sales_data": "[Ecommerce market analysis including: Amazon, eBay, Shopify stores, wholesale platforms, competitor pricing, seasonal trends, conversion rates, customer reviews, market demand. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: 'Amazon (Dec 2024): $25-35, eBay (Nov 2024): $20-30, Shopify stores (Oct 2024): $28-40, Wholesale platforms (Sep 2024): $15-25']",
+  "description_markdown": "[Write a detailed ecommerce description in HTML format with these sections. Use H6 for all headings. Use proper HTML list tags. NO markdown formatting - use HTML only.]",
+  "tags": ["15-20 relevant ecommerce tags", "focusing on product category", "benefits", "target audience", "SEO keywords"],
+  "meta_title": "[SEO-optimized meta title]",
+  "meta_description": "[SEO-optimized meta description]",
+  "slug": "[URL-friendly slug]",
+  "image_alt": ["Product image description 1", "Product image description 2"]
+}
+\`\`\`
 
-After transcribing all visible text, format it as an ecommerce product listing using this exact format:
-
-🔹 **Title:** [SEO-optimized product title, max 60 chars]
-🔹 **Regular Price:** [Standard retail price based on market research, e.g., $29.99]
-🔹 **Sale Price:** [Discounted price for promotion, e.g., $24.99] 
-🔹 **Wholesale Price:** [Bulk purchase pricing, e.g., $19.99]
-🔹 **Historic Sales Data:** [Ecommerce market analysis including: Amazon, eBay, Shopify stores, wholesale platforms, competitor pricing, seasonal trends, conversion rates, customer reviews, market demand. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: "Amazon (Dec 2024): $25-35, eBay (Nov 2024): $20-30, Shopify stores (Oct 2024): $28-40, Wholesale platforms (Sep 2024): $15-25"]
-🔹 **Product Description:** [Write a detailed ecommerce description in HTML format with these sections. Use H6 for all headings. Use proper HTML list tags. NO markdown formatting - use HTML only.]
+IMPORTANT: The description_markdown should include these HTML sections:
 
 <h6>[Product Title]</h6>
 [Brief 1-2 sentence hook about the product and its benefits]
@@ -470,8 +469,6 @@ A: Answer 4
 
 <strong>Q: Question 5?</strong><br>
 A: Answer 5
-
-🔹 **Product Tags:** [15-20 relevant ecommerce tags, comma-separated, focusing on product category, benefits, target audience, and SEO keywords]
 
 IMPORTANT: Write the description in HTML format only. Use H6 for all headings, proper <ul><li> and <ol><li> tags for lists, and <br> tags for line breaks. Do NOT use markdown formatting like ## or **.`;
   }
