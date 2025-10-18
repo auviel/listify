@@ -1698,11 +1698,13 @@ body {
     }
     
     .modern-card {
-        margin: 0 16px;
+        margin: 0;
+        width: 100%;
     }
     
     .modern-results-card {
-        margin: 0 16px;
+        margin: 0;
+        width: 100%;
     }
     
     .nav-section {
@@ -1720,24 +1722,39 @@ body {
     }
     
     .header-content {
-        flex-direction: column;
+        flex-direction: row;
         gap: 16px;
-        text-align: center;
+        text-align: left;
+        justify-content: space-between;
+        align-items: center;
     }
     
     .header-controls {
-        flex-direction: column;
-        gap: 12px;
+        flex-direction: row;
+        gap: 8px;
         align-items: center;
     }
     
     .currency-dropdown {
-        min-width: 100px;
-        font-size: 13px;
+        min-width: 70px;
+        font-size: 11px;
+        padding: 4px 20px 4px 6px;
+        background-position: right 4px center;
+        background-size: 10px;
     }
     
-    .logo h1 {
-        font-size: 1.5rem;
+    .logo {
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0;
+        display: flex;
+        align-items: center;
+    }
+    
+    .logo-img {
+        height: 24px;
+        width: auto;
     }
     
     .modern-upload-area {
@@ -2247,13 +2264,13 @@ body {
     .header-right {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 8px;
         flex-shrink: 0;
     }
     
     /* Logo adjustments for mobile */
     .logo {
-        font-size: 20px;
+        font-size: 18px;
         font-weight: 600;
         color: var(--text-primary);
         margin: 0;
@@ -2261,12 +2278,30 @@ body {
     
     /* Currency selector mobile - optimized for single row */
     .currency-selector {
-        min-height: 36px;
-        padding: 6px 10px;
-        font-size: 12px;
+        min-height: 32px;
+        padding: 4px 6px;
+        font-size: 11px;
         border-radius: 6px;
         touch-action: manipulation;
+        display: flex;
+        align-items: center;
+        gap: 4px;
     }
+    
+    .currency-dropdown {
+        min-width: 60px;
+        font-size: 11px;
+        padding: 4px 8px;
+    }
+    
+    /* Theme toggle mobile - smaller size */
+    .theme-toggle {
+        width: 32px;
+        height: 32px;
+        padding: 6px;
+        border-radius: 8px;
+    }
+    
     
     /* Status indicator mobile - compact for single row */
     .status-indicator {
@@ -2480,7 +2515,7 @@ body {
     /* Results section mobile */
     .results-section {
         margin: 16px 0;
-        padding: 16px;
+        padding: 0px;
     }
     
     .result-card {
@@ -2586,4 +2621,98 @@ body {
 #copyDescriptionBtn:hover {
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Mobile styles for results section */
+@media (max-width: 768px) {
+    .results-content {
+        width: 98%;
+        max-width: 98%;
+        margin: 0 auto;
+        padding: 20px 16px;
+        gap: 30px;
+    }
+    
+    .result-group h3 {
+        font-size: 1.2rem;
+        margin-bottom: 20px;
+        margin-top: 20px;
+        gap: 8px;
+    }
+    
+    .result-group h3 i {
+        font-size: 1rem;
+        width: 16px;
+    }
+    
+    .copy-container {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+    
+    .copy-btn {
+        align-self: flex-end;
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+    
+    .content-box {
+        padding: 16px;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+    
+    .description-header {
+        flex-direction: column;
+        gap: 12px;
+        align-items: stretch;
+    }
+    
+    .description-tabs {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    
+    .desc-tab-btn {
+        flex: 1;
+        min-width: 80px;
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+    
+    .description-controls {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .edit-btn, .copy-btn {
+        flex: 1;
+        min-width: 80px;
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+    
+    .footer-actions {
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+    
+    .download-btn, .new-listing-btn {
+        width: 100%;
+        justify-content: center;
+        padding: 14px 20px;
+        font-size: 15px;
+    }
+    
+    .results-footer {
+        flex-direction: column;
+        gap: 20px;
+        align-items: stretch;
+        text-align: center;
+    }
 }
