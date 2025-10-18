@@ -2,7 +2,7 @@
  * API Service for handling all API communications
  */
 class ApiService {
-  constructor() {
+  constructor () {
     this.baseURL = '/api';
     this.timeout = 180000; // 3 minutes
   }
@@ -12,7 +12,7 @@ class ApiService {
    * @param {FormData} formData - Form data with images and options
    * @returns {Promise<Object>} API response
    */
-  async generateListing(formData) {
+  async generateListing (formData) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), this.timeout);
 
@@ -41,7 +41,7 @@ class ApiService {
    * Get health status
    * @returns {Promise<Object>} Health status
    */
-  async getHealth() {
+  async getHealth () {
     try {
       const response = await fetch(`${this.baseURL}/health`);
       return await response.json();
@@ -54,7 +54,7 @@ class ApiService {
    * Get API information
    * @returns {Promise<Object>} API information
    */
-  async getApiInfo() {
+  async getApiInfo () {
     try {
       const response = await fetch(`${this.baseURL}/info`);
       return await response.json();
@@ -68,9 +68,9 @@ class ApiService {
    * @param {Response} response - Fetch response object
    * @returns {Promise<Object>} Error data
    */
-  async handleErrorResponse(response) {
+  async handleErrorResponse (response) {
     let errorData;
-    
+
     try {
       // Clone the response to avoid consuming the body stream
       const responseClone = response.clone();
@@ -101,7 +101,7 @@ class ApiService {
         }
       }
     }
-    
+
     return errorData;
   }
 
@@ -110,7 +110,7 @@ class ApiService {
    * @param {Error} error - Request error
    * @returns {Error} Processed error
    */
-  handleRequestError(error) {
+  handleRequestError (error) {
     if (error.name === 'AbortError') {
       return new Error('Request timeout. The analysis is taking too long. Please try with fewer or smaller images.');
     }
@@ -137,19 +137,19 @@ class ApiService {
    * @param {string} aiPrompt - Custom AI prompt
    * @returns {FormData} Form data object
    */
-  createFormData(images, businessType = 'auction', aiPrompt = null) {
+  createFormData (images, businessType = 'auction', aiPrompt = null) {
     const formData = new FormData();
-    
+
     images.forEach((image) => {
       formData.append('images', image);
     });
-    
+
     formData.append('businessType', businessType);
-    
+
     if (aiPrompt) {
       formData.append('aiPrompt', aiPrompt);
     }
-    
+
     return formData;
   }
 }
