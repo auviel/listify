@@ -390,13 +390,13 @@ After extracting all information, format it as a health product listing using th
       if (!titleMatch && businessType === 'health') {
         // Look for product name in the response
         const lines = response.split('\n');
-        
+
         // Try to find a line that looks like a product name (not a description intro)
         for (const line of lines) {
           const trimmedLine = line.trim();
-          if (trimmedLine && 
-              !trimmedLine.includes('Here\'s a product listing') && 
-              !trimmedLine.includes('Product Highlights') && 
+          if (trimmedLine &&
+              !trimmedLine.includes('Here\'s a product listing') &&
+              !trimmedLine.includes('Product Highlights') &&
               !trimmedLine.includes('I apologize') &&
               !trimmedLine.includes('Key Features') &&
               !trimmedLine.includes('Benefits') &&
@@ -407,13 +407,13 @@ After extracting all information, format it as a health product listing using th
           }
         }
       }
-      
+
       console.log('[Claude] Title regex match:', titleMatch);
       if (titleMatch && titleMatch[1]) {
         sections.title = titleMatch[1].trim();
         console.log('[Claude] Extracted title:', sections.title);
       }
-      
+
       // Clean up title for health products - remove common prefixes
       if (businessType === 'health') {
         if (sections.title.startsWith('Product Listing:')) {
@@ -453,63 +453,61 @@ After extracting all information, format it as a health product listing using th
       const descriptionMatch = response.match(/🔹\s*\*\*Product Description:\*\*\s*([\s\S]+?)(?=🔹|$)/);
       if (descriptionMatch && descriptionMatch[1]) {
         sections.description = descriptionMatch[1].trim();
-      }
-          // For health products, try to extract from plain text format
-          else if (businessType === 'health' && !sections.description) {
-            // Look for description content in the response
-            const lines = response.split('\n');
-            const descriptionLines = [];
-            let collectingDescription = false;
-            
-            console.log('[Claude] Health description parsing - lines:', lines.length);
-            
-            for (const line of lines) {
-              const trimmedLine = line.trim();
-              console.log('[Claude] Processing line:', trimmedLine);
-              
-              // Start collecting after "Product Description:" or "Benefits:" or "Key Features:"
-              if (trimmedLine.includes('Product Description:') || 
-                  trimmedLine.includes('Benefits:') || 
+      } else if (businessType === 'health' && !sections.description) {
+        // For health products, try to extract from plain text format
+        // Look for description content in the response
+        const lines = response.split('\n');
+        const descriptionLines = [];
+        let collectingDescription = false;
+
+        console.log('[Claude] Health description parsing - lines:', lines.length);
+
+        for (const line of lines) {
+          const trimmedLine = line.trim();
+          console.log('[Claude] Processing line:', trimmedLine);
+
+          // Start collecting after "Product Description:" or "Benefits:" or "Key Features:"
+          if (trimmedLine.includes('Product Description:') ||
+                  trimmedLine.includes('Benefits:') ||
                   trimmedLine.includes('Key Features:')) {
-                collectingDescription = true;
-                console.log('[Claude] Found description section, starting collection');
-                continue;
-              }
-              
-              // Stop collecting at certain sections
-              if (trimmedLine.includes('Recommended Usage:') || 
-                  trimmedLine.includes('Manufacturer:') || 
-                  trimmedLine.includes('Size:') || 
+            collectingDescription = true;
+            console.log('[Claude] Found description section, starting collection');
+            continue;
+          }
+
+          // Stop collecting at certain sections
+          if (trimmedLine.includes('Recommended Usage:') ||
+                  trimmedLine.includes('Manufacturer:') ||
+                  trimmedLine.includes('Size:') ||
                   trimmedLine.includes('Price:') ||
                   trimmedLine.includes('Note:')) {
-                break;
-              }
-              
-              // Collect description content
-              if (collectingDescription && trimmedLine && 
+            break;
+          }
+
+          // Collect description content
+          if (collectingDescription && trimmedLine &&
                   !trimmedLine.includes('Product Highlights') &&
                   !trimmedLine.includes('Key Features') &&
                   !trimmedLine.includes('Benefits')) {
-                descriptionLines.push(trimmedLine);
-                console.log('[Claude] Added to description:', trimmedLine);
-              }
-            }
-            
-            if (descriptionLines.length > 0) {
-              sections.description = descriptionLines.join('\n');
-              console.log('[Claude] Final description:', sections.description);
-            } else {
-              console.log('[Claude] No description lines found');
-            }
+            descriptionLines.push(trimmedLine);
+            console.log('[Claude] Added to description:', trimmedLine);
           }
+        }
+
+        if (descriptionLines.length > 0) {
+          sections.description = descriptionLines.join('\n');
+          console.log('[Claude] Final description:', sections.description);
+        } else {
+          console.log('[Claude] No description lines found');
+        }
+      }
 
       // Parse tags
       const tagsMatch = response.match(/🔹\s*\*\*Product Tags:\*\*\s*(.+?)(?=\n|$)/);
       if (tagsMatch && tagsMatch[1]) {
         sections.tags = tagsMatch[1].trim();
-      }
-      // For health products, generate relevant tags if none found
-      else if (businessType === 'health' && (!sections.tags || sections.tags === 'product, listing')) {
+      } else if (businessType === 'health' && (!sections.tags || sections.tags === 'product, listing')) {
+        // For health products, generate relevant tags if none found
         sections.tags = this.generateHealthTags(sections.title, sections.description);
         console.log('[Claude] Generated health tags:', sections.tags);
       }
@@ -589,7 +587,7 @@ After extracting all information, format it as a health product listing using th
    */
   generateHealthTags (title, description) {
     const tags = [];
-    
+
     // Extract key terms from title
     const titleLower = title.toLowerCase();
     if (titleLower.includes('cough')) tags.push('cough relief', 'cough syrup');
@@ -598,7 +596,7 @@ After extracting all information, format it as a health product listing using th
     if (titleLower.includes('honey')) tags.push('honey', 'natural ingredients');
     if (titleLower.includes('lemon')) tags.push('lemon', 'citrus');
     if (titleLower.includes('lime')) tags.push('lime', 'citrus');
-    
+
     // Extract from description
     if (description) {
       const descLower = description.toLowerCase();
@@ -610,10 +608,10 @@ After extracting all information, format it as a health product listing using th
       if (descLower.includes('children')) tags.push('child-friendly');
       if (descLower.includes('adults')) tags.push('adult use');
     }
-    
+
     // Add general health tags
     tags.push('health', 'pharmaceutical', 'medicine', 'wellness', 'healthcare');
-    
+
     // Remove duplicates and return as comma-separated string
     const uniqueTags = [...new Set(tags)];
     return uniqueTags.join(', ');

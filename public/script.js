@@ -1357,6 +1357,12 @@ function toggleHistoricData () {
 
 // Tab switching functionality
 function switchTab (tab) {
+  // Prevent switching to disabled tabs
+  if (tab === 'ecommerce' || tab === 'autos') {
+    console.log(`Tab '${tab}' is currently disabled`);
+    return;
+  }
+
   currentTab = tab;
 
   // Save selected tab to localStorage
