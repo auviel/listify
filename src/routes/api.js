@@ -57,11 +57,31 @@ router.post('/generate',
 );
 
 /**
+ * @route POST /api/generate-from-blobs
+ * @desc Generate product listing from blob URLs (bypasses Vercel payload limits)
+ * @access Public
+ */
+router.post('/generate-from-blobs',
+  generateLimiter,
+  ValidationMiddleware.validateBusinessType,
+  ValidationMiddleware.validateApiKey,
+  ValidationMiddleware.sanitizeInput,
+  (req, res, next) => listingController.generateListingFromBlobs(req, res, next)
+);
+
+/**
  * @route GET /api/health
  * @desc Get service health status
  * @access Public
  */
 router.get('/health', (req, res) => listingController.getHealth(req, res));
+
+/**
+ * @route POST /api/blob/upload-url
+ * @desc Get signed upload URL for direct blob upload
+ * @access Public
+ */
+router.post('/blob/upload-url', (req, res) => listingController.getBlobUploadUrl(req, res));
 
 /**
  * @route GET /api/info

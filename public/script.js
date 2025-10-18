@@ -8,6 +8,7 @@ let currentCurrency = localStorage.getItem('selectedCurrency') || 'CAD';
 // Services
 let apiService;
 let currencyService;
+let blobService;
 
 // Processing modules
 let auctionProcessor;
@@ -268,6 +269,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 async function initializeServices () {
   apiService = new ApiService();
   currencyService = new CurrencyService();
+  blobService = new BlobService();
   await currencyService.initialize();
 }
 
@@ -726,47 +728,98 @@ async function generateListing (retryCount = 0) {
   }
 
   try {
-    // Create FormData for file upload
+    // Check if any files are too large for direct upload (4MB limit for Vercel)
     const imageFiles = uploadedImages.map((img) => img.file);
-    const formData = apiService.createFormData(imageFiles, currentTab);
+    const hasLargeFiles = imageFiles.some(file => file.size > 4 * 1024 * 1024);
+    
+    let result;
+    
+    if (hasLargeFiles) {
+      // Use blob upload for large files
+      console.log('Large files detected, using blob upload...');
+      showToast('Uploading large images to cloud storage...', 'info');
+      
+      // Upload files to blob storage
+      const blobUrls = await blobService.uploadMultipleToBlob(imageFiles);
+      console.log('Files uploaded to blob storage:', blobUrls);
+      
+      // Get processor-specific AI prompt
+      let aiPrompt = '';
+      if (currentTab === 'auction') {
+        aiPrompt = (auctionProcessor && auctionProcessor.buildAIPrompt)
+          ? auctionProcessor.buildAIPrompt({})
+          : 'Generate auction listing content';
+      } else if (currentTab === 'ecommerce') {
+        aiPrompt = (ecommerceProcessor && ecommerceProcessor.buildAIPrompt)
+          ? ecommerceProcessor.buildAIPrompt({})
+          : 'Generate ecommerce listing content';
+      } else if (currentTab === 'autos') {
+        aiPrompt = (autosProcessor && autosProcessor.buildAIPrompt)
+          ? autosProcessor.buildAIPrompt({})
+          : 'Generate automotive listing content';
+      } else if (currentTab === 'health') {
+        // Health tab uses Claude service, no custom AI prompt needed
+        aiPrompt = 'Generate health/pharmaceutical listing content';
+      }
 
-    // Get processor-specific AI prompt
-    let aiPrompt = '';
-    if (currentTab === 'auction') {
-      aiPrompt = (auctionProcessor && auctionProcessor.buildAIPrompt)
-        ? auctionProcessor.buildAIPrompt({})
-        : 'Generate auction listing content';
-    } else if (currentTab === 'ecommerce') {
-      aiPrompt = (ecommerceProcessor && ecommerceProcessor.buildAIPrompt)
-        ? ecommerceProcessor.buildAIPrompt({})
-        : 'Generate ecommerce listing content';
-    } else if (currentTab === 'autos') {
-      aiPrompt = (autosProcessor && autosProcessor.buildAIPrompt)
-        ? autosProcessor.buildAIPrompt({})
-        : 'Generate automotive listing content';
-    } else if (currentTab === 'health') {
-      // Health tab uses Claude service, no custom AI prompt needed
-      aiPrompt = 'Generate health/pharmaceutical listing content';
+      // Get additional notes
+      const additionalNotes = document.getElementById('additionalNotes');
+      const notesValue = additionalNotes && additionalNotes.value.trim() ? additionalNotes.value.trim() : null;
+
+      // Get selected AI model
+      const selectedModel = document.getElementById('aiModelSelect');
+      const modelValue = selectedModel ? selectedModel.value : 'auto';
+
+      // Generate listing from blob URLs
+      result = await blobService.generateListingFromBlobs(
+        blobUrls,
+        currentTab,
+        aiPrompt,
+        notesValue,
+        modelValue
+      );
+    } else {
+      // Use regular form upload for small files
+      const formData = apiService.createFormData(imageFiles, currentTab);
+
+      // Get processor-specific AI prompt
+      let aiPrompt = '';
+      if (currentTab === 'auction') {
+        aiPrompt = (auctionProcessor && auctionProcessor.buildAIPrompt)
+          ? auctionProcessor.buildAIPrompt({})
+          : 'Generate auction listing content';
+      } else if (currentTab === 'ecommerce') {
+        aiPrompt = (ecommerceProcessor && ecommerceProcessor.buildAIPrompt)
+          ? ecommerceProcessor.buildAIPrompt({})
+          : 'Generate ecommerce listing content';
+      } else if (currentTab === 'autos') {
+        aiPrompt = (autosProcessor && autosProcessor.buildAIPrompt)
+          ? autosProcessor.buildAIPrompt({})
+          : 'Generate automotive listing content';
+      } else if (currentTab === 'health') {
+        // Health tab uses Claude service, no custom AI prompt needed
+        aiPrompt = 'Generate health/pharmaceutical listing content';
+      }
+
+      if (aiPrompt) {
+        formData.append('aiPrompt', aiPrompt);
+      }
+
+      // Add additional notes if provided
+      const additionalNotes = document.getElementById('additionalNotes');
+      if (additionalNotes && additionalNotes.value.trim()) {
+        formData.append('additionalNotes', additionalNotes.value.trim());
+      }
+
+      // Add selected AI model
+      const selectedModel = document.getElementById('aiModelSelect');
+      if (selectedModel) {
+        formData.append('aiModel', selectedModel.value);
+      }
+
+      // Call backend API using service
+      result = await apiService.generateListing(formData);
     }
-
-    if (aiPrompt) {
-      formData.append('aiPrompt', aiPrompt);
-    }
-
-    // Add additional notes if provided
-    const additionalNotes = document.getElementById('additionalNotes');
-    if (additionalNotes && additionalNotes.value.trim()) {
-      formData.append('additionalNotes', additionalNotes.value.trim());
-    }
-
-    // Add selected AI model
-    const selectedModel = document.getElementById('aiModelSelect');
-    if (selectedModel) {
-      formData.append('aiModel', selectedModel.value);
-    }
-
-    // Call backend API using service
-    const result = await apiService.generateListing(formData);
 
     if (result.success) {
       // Store model used for display
