@@ -225,7 +225,7 @@ class ListingController {
    */
   getApiInfo (req, res) {
     const apiInfo = {
-      name: 'Auviel Upload Tool API',
+      name: 'Listify by Auviel API',
       version: '2.0.0',
       description: 'AI-powered product listing generation service',
       endpoints: {

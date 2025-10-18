@@ -138,7 +138,7 @@ class App {
     return new Promise((resolve, reject) => {
       try {
         const server = this.app.listen(port, () => {
-          Logger.success(`🚀 Auviel Upload Tool server running on port ${port}`);
+          Logger.success(`🚀 Listify by Auviel server running on port ${port}`);
           Logger.info(`📁 Environment: ${config.server.env}`);
           Logger.info(`🔑 OpenAI API: ${config.openai.apiKey ? 'Configured' : 'Not configured'}`);
           Logger.info(`📦 Blob Storage: ${config.blob.enabled ? 'Enabled' : 'Disabled'}`);

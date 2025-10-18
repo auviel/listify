@@ -1,6 +1,50 @@
-# Auviel Upload Tool - Complete Changelog
+# Listify by Auviel - Complete Changelog
 
-## Version 2.20.0 - Version Update (Latest)
+## Version 2.3.0 - Mobile Optimization & UI Improvements (Latest)
+
+**Release Date:** January 2025
+
+### 🎨 UI/UX Enhancements
+
+#### Mobile-First Design
+- **98% Width Layout**: Optimized mobile layout using 98% width for better screen utilization
+- **Consistent Mobile Styling**: Unified mobile experience across upload and results pages
+- **Single-Row Header**: Mobile header now displays logo, currency, and theme toggle in one row
+- **Touch-Friendly Controls**: Improved button sizes and spacing for mobile interaction
+
+#### Loading Experience
+- **Single Loading Animation**: Removed duplicate loading animations for cleaner UX
+- **Streamlined Modal**: Simplified loading modal with single progress bar
+- **Better Visual Hierarchy**: Cleaner loading state presentation
+
+#### Icon System Overhaul
+- **Iconoir Integration**: Complete migration from Font Awesome to Iconoir icon library
+- **Consistent Iconography**: Unified icon system across all pages
+- **Landing Page Icons**: Updated feature icons with appropriate Iconoir alternatives
+- **Multi-Platform Icon**: Changed to `iconoir-devices` for better representation
+
+### 🔧 Technical Improvements
+
+#### Mobile Responsiveness
+- **Results Page Mobile**: Added comprehensive mobile styles for results section
+- **Container Optimization**: Removed unnecessary margins for full-width mobile experience
+- **Responsive Typography**: Adjusted font sizes and spacing for mobile readability
+- **Stacked Layouts**: Proper element stacking on mobile devices
+
+#### Code Quality
+- **CSS Organization**: Better mobile-first CSS structure
+- **Consistent Spacing**: Unified padding and margin system
+- **Performance**: Optimized mobile rendering
+
+### 🐛 Bug Fixes
+- **Mobile Header Layout**: Fixed 3-row mobile header to single-row layout
+- **Currency Selector Spacing**: Improved dropdown arrow visibility on mobile
+- **Results Page Width**: Fixed inconsistent mobile width between upload and results pages
+- **Icon Display**: Resolved missing icons on landing page
+
+---
+
+## Version 2.20.0 - Version Update
 
 **Release Date:** January 2025
 
@@ -324,4 +368,4 @@
 
 **Built with ❤️ for marketplace sellers**
 
-*This changelog documents the complete evolution of the Auviel Upload Tool from its initial release to the current modular architecture. Each version represents significant improvements in functionality, user experience, and technical capabilities.*
+*This changelog documents the complete evolution of the Listify by Auviel from its initial release to the current modular architecture. Each version represents significant improvements in functionality, user experience, and technical capabilities.*

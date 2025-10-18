@@ -1,8 +1,8 @@
-# Auviel Upload Tool API Documentation
+# Listify by Auviel API Documentation
 
 ## Overview
 
-The Auviel Upload Tool API provides AI-powered product listing generation for different business types including auctions, ecommerce, and automotive sales.
+The Listify by Auviel API provides AI-powered product listing generation for different business types including auctions, ecommerce, and automotive sales.
 
 ## Base URL
 
@@ -159,7 +159,7 @@ Get general information about the API.
 
 ```json
 {
-  "name": "Auviel Upload Tool API",
+  "name": "Listify by Auviel API",
   "version": "2.0.0",
   "description": "AI-powered product listing generation service",
   "endpoints": {

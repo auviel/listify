@@ -9,7 +9,7 @@ const Logger = require('./utils/logger');
  */
 async function startServer () {
   try {
-    Logger.info('🚀 Starting Auviel Upload Tool...');
+    Logger.info('🚀 Starting Listify by Auviel...');
     Logger.info(`📁 Environment: ${config.server.env}`);
     Logger.info(`🔧 Node.js version: ${process.version}`);
 
