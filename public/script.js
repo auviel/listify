@@ -567,17 +567,21 @@ async function processFiles (files) {
         // File is not HEIC/HEIF, use as-is
       }
 
-      // Compress image if it's larger than 5MB
-      if (processedFile.size > 5 * 1024 * 1024) {
+      // Compress image if it's larger than 2MB (more aggressive for Vercel limits)
+      if (processedFile.size > 2 * 1024 * 1024) {
         showToast('Compressing large image...', 'info');
         try {
-          const compressedBlob = await compressImage(processedFile);
+          // Use more aggressive compression for larger files
+          const quality = processedFile.size > 10 * 1024 * 1024 ? 0.6 : 0.7;
+          const maxWidth = processedFile.size > 10 * 1024 * 1024 ? 1200 : 1600;
+          const compressedBlob = await compressImage(processedFile, maxWidth, maxWidth, quality);
+          
           // Create a new File object with the compressed blob
           processedFile = new File([compressedBlob], processedFile.name, {
             type: 'image/jpeg',
             lastModified: processedFile.lastModified
           });
-          showToast('Image compressed successfully!', 'success');
+          showToast(`Image compressed from ${Math.round(processedFile.size / 1024 / 1024)}MB to ${Math.round(compressedBlob.size / 1024 / 1024)}MB`, 'success');
         } catch (compressionError) {
           console.error('Image compression failed:', compressionError);
           showToast('Compression failed, using original file', 'warning');

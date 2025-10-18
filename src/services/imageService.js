@@ -71,6 +71,7 @@ class ImageService {
   async processImage (file) {
     try {
       Logger.debug(`Processing image: ${file.originalname}, type: ${file.mimetype}, size: ${file.size}`);
+      Logger.debug(`Blob storage enabled: ${config.blob.enabled}, token configured: ${!!config.blob.token}`);
 
       // Check if it's a WebP file and handle it specially
       if (file.mimetype === 'image/webp' || file.originalname.toLowerCase().endsWith('.webp')) {
@@ -100,21 +101,31 @@ class ImageService {
 
       // Try to upload to Vercel Blob Storage first
       if (config.blob.enabled) {
-        const imageUrl = await this.uploadToBlobStorage(file);
-        return {
-          type: 'image_url',
-          image_url: { url: imageUrl }
-        };
+        Logger.debug('Attempting to upload to blob storage...');
+        try {
+          const imageUrl = await this.uploadToBlobStorage(file);
+          Logger.debug(`Successfully uploaded to blob storage: ${imageUrl}`);
+          return {
+            type: 'image_url',
+            image_url: { url: imageUrl }
+          };
+        } catch (blobError) {
+          Logger.warn(`Blob storage upload failed: ${blobError.message}`);
+          Logger.debug('Falling back to base64 compression...');
+          // Fall through to base64 fallback
+        }
       } else {
-        // Fallback to base64 compression
-        const compressedBuffer = await this.compressImage(file.buffer);
-        return {
-          type: 'image_url',
-          image_url: {
-            url: `data:${file.mimetype};base64,${compressedBuffer.toString('base64')}`
-          }
-        };
+        Logger.debug('Blob storage not enabled, using base64 compression...');
       }
+
+      // Fallback to base64 compression
+      const compressedBuffer = await this.compressImage(file.buffer);
+      return {
+        type: 'image_url',
+        image_url: {
+          url: `data:${file.mimetype};base64,${compressedBuffer.toString('base64')}`
+        }
+      };
     } catch (error) {
       console.error(`Image processing failed for ${file.originalname}:`, error);
 
@@ -136,21 +147,28 @@ class ImageService {
    */
   async uploadToBlobStorage (file) {
     if (!config.blob.token) {
-      throw new Error('Blob storage not configured');
+      throw new Error('Blob storage not configured - BLOB_READ_WRITE_TOKEN missing');
     }
 
     const timestamp = Date.now();
     const fileExtension = file.originalname.split('.').pop() || 'jpg';
     const filename = `auviel-${timestamp}-${Math.random().toString(36).substr(2, 9)}.${fileExtension}`;
 
-    const blob = await put(filename, file.buffer, {
-      access: 'public',
-      token: config.blob.token,
-      contentType: file.mimetype
-    });
+    Logger.debug(`Uploading to blob storage: ${filename}, size: ${file.size} bytes`);
 
-    // console.log(`Image uploaded to blob storage: ${blob.url}`);
-    return blob.url;
+    try {
+      const blob = await put(filename, file.buffer, {
+        access: 'public',
+        token: config.blob.token,
+        contentType: file.mimetype
+      });
+
+      Logger.debug(`Image uploaded to blob storage: ${blob.url}`);
+      return blob.url;
+    } catch (error) {
+      Logger.error(`Blob storage upload failed: ${error.message}`);
+      throw new Error(`Blob storage upload failed: ${error.message}`);
+    }
   }
 
   /**

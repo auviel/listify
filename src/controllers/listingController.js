@@ -60,13 +60,28 @@ class ListingController {
 
       // Process images
       Logger.debug(`Processing ${req.files.length} images`);
-      const processedImages = await this.imageService.processImages(req.files);
-      Logger.debug(`Processed ${processedImages.length} images successfully`);
-      Logger.debug('Processed image details:', processedImages.map(img => ({
-        type: img.type,
-        hasImageUrl: !!img.image_url,
-        urlLength: img.image_url?.url?.length || 0
-      })));
+      Logger.debug(`Blob storage status: enabled=${config.blob.enabled}, token=${!!config.blob.token}`);
+      
+      let processedImages;
+      try {
+        processedImages = await this.imageService.processImages(req.files);
+        Logger.debug(`Processed ${processedImages.length} images successfully`);
+        Logger.debug('Processed image details:', processedImages.map(img => ({
+          type: img.type,
+          hasImageUrl: !!img.image_url,
+          urlLength: img.image_url?.url?.length || 0,
+          isBlobUrl: img.image_url?.url?.startsWith('https://') || false
+        })));
+      } catch (imageError) {
+        Logger.error(`Image processing failed: ${imageError.message}`);
+        return res.status(413).json({
+          success: false,
+          error: 'Image processing failed. Please try with smaller images or compress them before uploading.',
+          details: imageError.message,
+          requestId,
+          timestamp: new Date().toISOString()
+        });
+      }
 
       // Get business type
       const businessType = req.businessType || 'auction';
