@@ -22,7 +22,7 @@
     <meta name="apple-mobile-web-app-title" content="Listify by Auviel">
     <link rel="stylesheet" href="styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/iconoir-icons/iconoir@main/css/iconoir.css">
     <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
     <!-- Services -->
     <script src="js/services/apiService.js"></script>
@@ -52,12 +52,12 @@
                             <option value="NGN">NGN ₦</option>
                         </select>
                         <div class="rate-status" id="rateStatus" title="Double-click to refresh rates">
-                            <i class="fas fa-sync-alt" id="rateIcon"></i>
+                            <i class="iconoir-check" id="rateIcon"></i>
                         </div>
                     </div>
                     <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
-                        <i class="fas fa-sun light-icon"></i>
-                        <i class="fas fa-moon dark-icon"></i>
+                        <i class="iconoir-sun-light light-icon"></i>
+                        <i class="iconoir-half-moon dark-icon"></i>
                     </button>
                 </div>
             </div>
@@ -69,19 +69,19 @@
             <div class="nav-section">
                 <div class="tab-navigation">
                     <button class="tab-btn active" data-tab="auction" onclick="switchTab('auction')">
-                        <i class="fas fa-hammer"></i>
+                        <i class="iconoir-hammer"></i>
                         Auction
                     </button>
                     <button class="tab-btn" data-tab="ecommerce" onclick="switchTab('ecommerce')" disabled>
-                        <i class="fas fa-shopping-bag"></i>
+                        <i class="iconoir-shop-window"></i>
                         Ecommerce
                     </button>
                     <button class="tab-btn" data-tab="health" onclick="switchTab('health')">
-                        <i class="fas fa-pills"></i>
+                        <i class="iconoir-pharmacy-cross-tag"></i>
                         Health
                     </button>
                     <button class="tab-btn" data-tab="autos" onclick="switchTab('autos')" disabled>
-                        <i class="fas fa-car"></i>
+                        <i class="iconoir-car"></i>
                         Autos
                     </button>
                 </div>
@@ -99,7 +99,7 @@
                     <!-- Image Preview Section (shown when images are uploaded) -->
                     <div class="image-preview-section" id="imagePreviewSection" style="display: none;">
                         <h3 class="preview-title">
-                            <i class="fas fa-images"></i>
+                            <i class="iconoir-media-image-list"></i>
                             Uploaded Images
                         </h3>
                         <div class="image-preview" id="imagePreview"></div>
@@ -109,13 +109,13 @@
                     <div class="modern-upload-area" id="uploadArea" onclick="handleUploadClick(event)">
                         <div class="upload-content">
                             <div class="upload-icon-large">
-                                <i class="fas fa-cloud-upload-alt"></i>
+                                <i class="iconoir-cloud-upload"></i>
                             </div>
                             <h3>Drag & Drop Images Here</h3>
                             <p>or click to browse files • paste from clipboard (⌘+V)</p>
                             <input type="file" id="fileInput" multiple accept="image/*,.heic,.heif" style="display: none;">
                             <button class="modern-upload-btn" onclick="document.getElementById('fileInput').click()">
-                                <i class="fas fa-folder-open"></i>
+                                <i class="iconoir-folder"></i>
                                 Choose Files
                             </button>
                         </div>
@@ -125,7 +125,7 @@
                     <div class="additional-notes-section" id="additionalNotesSection" style="display: none;">
                         <div class="notes-header">
                             <h3>
-                                <i class="fas fa-edit"></i>
+                                <i class="iconoir-edit-pencil"></i>
                                 Additional Notes
                             </h3>
                         </div>
@@ -147,7 +147,7 @@
                     <div class="model-selector-section" id="modelSelectorSection" style="display: none;">
                         <div class="model-header">
                             <h3>
-                                <i class="fas fa-cog"></i>
+                                <i class="iconoir-settings"></i>
                                 AI Model
                             </h3>
                         </div>
@@ -162,7 +162,7 @@
                     </div>
 
                     <button class="generate-btn" id="generateBtn" disabled>
-                        <i class="fas fa-magic"></i>
+                        <i class="iconoir-magic-wand"></i>
                         Generate Listing
                     </button>
                 </div>
@@ -187,16 +187,16 @@
                     <div class="error-state" id="errorState" style="display: none;">
                         <div class="error-content">
                             <div class="error-icon">
-                                <i class="fas fa-exclamation-triangle"></i>
+                                <i class="iconoir-warning-triangle"></i>
                             </div>
                             <h3>Image Analysis Failed</h3>
                             <p id="errorMessage">Unable to analyze the uploaded images.</p>
                             <div class="error-actions">
                                 <button class="retry-btn" onclick="retryUpload()">
-                                    <i class="fas fa-redo"></i> Try Different Images
+                                    <i class="iconoir-check"></i> Try Different Images
                                 </button>
                                 <button class="help-btn" onclick="showImageTips()">
-                                    <i class="fas fa-lightbulb"></i> Image Tips
+                                    <i class="iconoir-lightbulb"></i> Image Tips
                                 </button>
                             </div>
                         </div>
@@ -206,11 +206,11 @@
                     <div class="results-content" id="resultsContent" style="display: none;">
                         <!-- Title Section -->
                         <div class="result-group">
-                            <h3><i class="fas fa-heading"></i> Title</h3>
+                            <h3><i class="iconoir-text"></i> Title</h3>
                             <div class="copy-container">
                                 <div class="content-box" id="titleContent"></div>
                                 <button class="copy-btn" onclick="copyToClipboard('titleContent', 'title')">
-                                    <i class="fas fa-copy"></i>
+                                    <i class="iconoir-copy"></i>
                                 </button>
                             </div>
                         </div>
@@ -260,40 +260,40 @@
                         <!-- Historic Sales Data Section -->
                         <div class="result-group">
                             <h3 class="collapsible-header" onclick="toggleHistoricData()">
-                                <i class="fas fa-chart-line"></i> Historic Sales Data
-                                <i class="fas fa-chevron-down toggle-icon" id="historicDataToggle"></i>
+                                <i class="iconoir-graph-up"></i> Historic Sales Data
+                                <i class="iconoir-nav-arrow-down toggle-icon" id="historicDataToggle"></i>
                             </h3>
                             <div class="copy-container collapsible-content" id="historicDataContent" style="display: none;">
                                 <div class="content-box historic-data-box" id="historicSalesDataContent"></div>
                                 <!-- <button class="copy-btn" onclick="copyToClipboard('historicSalesDataContent', 'historicSalesData')">
-                                    <i class="fas fa-copy"></i>
+                                    <i class="iconoir-copy"></i>
                                 </button> -->
                             </div>
                         </div>
 
                         <!-- Product Description -->
                         <div class="result-group">
-                            <h3><i class="fas fa-align-left"></i> Product Description</h3>
+                            <h3><i class="iconoir-align-left"></i> Product Description</h3>
                             <div class="copy-container description-container">
                                 <!-- Header Row with Tabs and Controls -->
                                 <div class="description-header">
                                     <!-- Left Half: Tabs -->
                                     <div class="description-tabs">
                                         <button class="desc-tab-btn active" data-desc-tab="preview" onclick="switchDescriptionTab('preview')">
-                                            <i class="fas fa-eye"></i> Preview
+                                            <i class="iconoir-eye"></i> Preview
                                         </button>
                                         <button class="desc-tab-btn" data-desc-tab="code" onclick="switchDescriptionTab('code')">
-                                            <i class="fas fa-code"></i> Code
+                                            <i class="iconoir-code"></i> Code
                                         </button>
                                     </div>
                                     
                                     <!-- Right Half: Controls -->
                                     <div class="description-controls">
                                         <button class="edit-btn" id="editDescriptionBtn" onclick="toggleDescriptionEdit()">
-                                            <i class="fas fa-edit"></i> <span id="editBtnText">Edit</span>
+                                            <i class="iconoir-edit-pencil"></i> <span id="editBtnText">Edit</span>
                                         </button>
                                         <button class="copy-btn" id="copyDescriptionBtn" onclick="copyDescriptionContent()">
-                                            <i class="fas fa-copy"></i> <span id="copyBtnText">Copy</span>
+                                            <i class="iconoir-copy"></i> <span id="copyBtnText">Copy</span>
                                         </button>
                                     </div>
                                 </div>
@@ -320,11 +320,11 @@
 
                         <!-- Product Tags -->
                         <div class="result-group">
-                            <h3><i class="fas fa-tags"></i> Product Tags</h3>
+                            <h3><i class="iconoir-label"></i> Product Tags</h3>
                             <div class="copy-container">
                                 <div class="content-box tags-box" id="tagsContent"></div>
                                 <button class="copy-btn" onclick="copyToClipboard('tagsContent', 'tags')">
-                                    <i class="fas fa-copy"></i>
+                                    <i class="iconoir-copy"></i>
                                 </button>
                             </div>
                         </div>
@@ -336,11 +336,11 @@
                             </div>
                             <div class="footer-actions">
                                 <button class="download-btn" onclick="downloadResult()">
-                                    <i class="fas fa-download"></i>
+                                    <i class="iconoir-download"></i>
                                     Download
                                 </button>
                                 <button class="new-listing-btn" id="newListingBtn" onclick="createNewListing()">
-                                    <i class="fas fa-plus"></i>
+                                    <i class="iconoir-plus"></i>
                                     Create New Listing
                                 </button>
                             </div>

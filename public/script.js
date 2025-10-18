@@ -570,7 +570,7 @@ function displayImagePreview (imageData) {
   previewItem.innerHTML = `
         <img src='${imageData.dataUrl}' alt='Product image'>
         <button class='remove-btn' onclick='removeImage('${imageData.id}')'>
-            <i class='fas fa-times'></i>
+            <i class='iconoir-xmark'></i>
         </button>
     `;
 
@@ -1440,7 +1440,6 @@ function clearTabContent () {
 // Update model selector based on current tab
 function updateModelSelectorForTab () {
   const claudeOption = document.getElementById('claudeOption');
-  
   if (currentTab === 'health') {
     // Show Claude option for health tab
     if (claudeOption) {
