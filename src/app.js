@@ -142,7 +142,7 @@ class App {
           Logger.info(`📁 Environment: ${config.server.env}`);
           Logger.info(`🔑 OpenAI API: ${config.openai.apiKey ? 'Configured' : 'Not configured'}`);
           Logger.info(`📦 Blob Storage: ${config.blob.enabled ? 'Enabled' : 'Disabled'}`);
-          
+
           // Show localhost URL for development
           if (config.server.env === 'development') {
             Logger.info(`🌐 Local server: http://localhost:${port}`);

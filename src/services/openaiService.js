@@ -23,7 +23,7 @@ class OpenAIService {
    * @param {string} prompt - Custom prompt (optional)
    * @returns {Promise<Object>} Generated listing data
    */
-  async generateListing (images, businessType = CONSTANTS.BUSINESS_TYPES.AUCTION, prompt = null, originalFiles = null) {
+  async generateListing (images, businessType = CONSTANTS.BUSINESS_TYPES.AUCTION, prompt = null, originalFiles = null, additionalNotes = null, selectedModel = 'auto') {
     try {
       Logger.ai('OpenAI', `Generating listing for ${businessType} with ${images.length} images`);
       Logger.debug('Image details:', images.map(img => ({
@@ -34,47 +34,85 @@ class OpenAIService {
       })));
 
       // Use custom prompt or generate default based on business type
-      const finalPrompt = prompt || this.generatePrompt(businessType, images.length);
+      let finalPrompt = prompt || this.generatePrompt(businessType, images.length);
+
+      // Add additional notes to the prompt if provided
+      if (additionalNotes && additionalNotes.trim()) {
+        finalPrompt += `\n\nADDITIONAL CONTEXT FROM USER:\n${additionalNotes.trim()}`;
+        Logger.debug(`Added additional notes to prompt: ${additionalNotes.length} characters`);
+      }
+
       Logger.debug(`Using prompt length: ${finalPrompt.length} characters`);
 
-      // Try GPT-4o-mini first (cost-effective)
+      // Determine which model to use based on selection
+      let targetModel = 'gpt-4o-mini'; // Default
+      if (selectedModel === 'gpt-4o') {
+        targetModel = 'gpt-4o';
+      } else if (selectedModel === 'auto') {
+        // Auto mode: use GPT-4o-mini first, only try GPT-4o if GPT-4o-mini fails
+        targetModel = 'gpt-4o-mini';
+      }
+
+      Logger.debug(`Selected model: ${targetModel} (user choice: ${selectedModel})`);
+
+      // Try the selected model first
       let completion;
-      let modelUsed = 'gpt-4o-mini';
+      let modelUsed = targetModel;
 
       try {
-        Logger.ai('OpenAI', 'Attempting with GPT-4o-mini first...');
-        completion = await this.generateWithModel('gpt-4o-mini', finalPrompt, images);
+        Logger.ai('OpenAI', `Attempting with ${targetModel} first...`);
+        completion = await this.generateWithModel(targetModel, finalPrompt, images);
 
         // Check if the response is generic/mock data
         const response = completion.choices[0].message.content;
-        console.log(`[OpenAI] GPT-4o-mini response: ${response}`);
+        console.log(`[OpenAI] ${targetModel} response: ${response}`);
         const isGenericResponse = this.isGenericResponse(response);
 
         if (isGenericResponse) {
-          console.log('[OpenAI] GPT-4o-mini produced generic response, upgrading to GPT-4o...');
-          completion = await this.generateWithModel('gpt-4o', finalPrompt, images);
-          modelUsed = 'gpt-4o';
+          // Only try GPT-4o if user selected auto mode and we started with GPT-4o-mini
+          if (selectedModel === 'auto' && targetModel === 'gpt-4o-mini') {
+            console.log('[OpenAI] GPT-4o-mini produced generic response, upgrading to GPT-4o...');
+            try {
+              completion = await this.generateWithModel('gpt-4o', finalPrompt, images);
+              modelUsed = 'gpt-4o';
 
-          // Check if GPT-4o also produced a poor response
-          const gpt4oResponse = completion.choices[0].message.content;
-          console.log(`[OpenAI] GPT-4o response: ${gpt4oResponse}`);
-          const isGpt4oGeneric = this.isGenericResponse(gpt4oResponse);
+              // Check if GPT-4o also produced a poor response
+              const gpt4oResponse = completion.choices[0].message.content;
+              console.log(`[OpenAI] GPT-4o response: ${gpt4oResponse}`);
+              const isGpt4oGeneric = this.isGenericResponse(gpt4oResponse);
 
-          if (isGpt4oGeneric) {
-            console.log('[OpenAI] Both models produced poor responses, using fallback content...');
+              if (isGpt4oGeneric) {
+                console.log('[OpenAI] Both models produced poor responses, using fallback content...');
+                completion = this.generateFallbackResponse(images, businessType, originalFiles);
+                modelUsed = 'fallback';
+              }
+            } catch (gpt4oError) {
+              console.log('[OpenAI] GPT-4o failed or refused, using fallback content...');
+              completion = this.generateFallbackResponse(images, businessType, originalFiles);
+              modelUsed = 'fallback';
+            }
+          } else {
+            console.log('[OpenAI] Selected model produced generic response, using fallback content...');
             completion = this.generateFallbackResponse(images, businessType, originalFiles);
             modelUsed = 'fallback';
           }
         } else {
-          console.log('[OpenAI] GPT-4o-mini produced good response, using it.');
+          console.log(`[OpenAI] ${targetModel} produced good response, using it.`);
         }
       } catch (error) {
-        console.log('[OpenAI] GPT-4o-mini failed, falling back to GPT-4o...');
-        try {
-          completion = await this.generateWithModel('gpt-4o', finalPrompt, images);
-          modelUsed = 'gpt-4o';
-        } catch (gpt4oError) {
-          console.log('[OpenAI] GPT-4o also failed, using fallback content...');
+        // Only try GPT-4o if user selected auto mode and we started with GPT-4o-mini
+        if (selectedModel === 'auto' && targetModel === 'gpt-4o-mini') {
+          console.log('[OpenAI] GPT-4o-mini failed, falling back to GPT-4o...');
+          try {
+            completion = await this.generateWithModel('gpt-4o', finalPrompt, images);
+            modelUsed = 'gpt-4o';
+          } catch (gpt4oError) {
+            console.log('[OpenAI] GPT-4o also failed, using fallback content...');
+            completion = this.generateFallbackResponse(images, businessType, originalFiles);
+            modelUsed = 'fallback';
+          }
+        } else {
+          console.log('[OpenAI] Selected model failed, using fallback content...');
           completion = this.generateFallbackResponse(images, businessType, originalFiles);
           modelUsed = 'fallback';
         }

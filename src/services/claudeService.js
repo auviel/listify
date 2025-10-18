@@ -18,22 +18,40 @@ class ClaudeService {
    * @param {string} prompt - Custom prompt (optional)
    * @returns {Promise<Object>} Generated listing data
    */
-  async generateListing (images, businessType = CONSTANTS.BUSINESS_TYPES.ECOMMERCE, prompt = null) {
+  async generateListing (images, businessType = CONSTANTS.BUSINESS_TYPES.ECOMMERCE, prompt = null, additionalNotes = null, selectedModel = 'auto') {
     try {
       Logger.ai('Claude', `Generating listing for ${businessType} with ${images.length} images`);
 
       // Use custom prompt or generate default based on business type
-      const finalPrompt = prompt || this.generatePrompt(businessType, images.length);
+      let finalPrompt = prompt || this.generatePrompt(businessType, images.length);
+
+      // Add additional notes to the prompt if provided
+      if (additionalNotes && additionalNotes.trim()) {
+        finalPrompt += `\n\nADDITIONAL CONTEXT FROM USER:\n${additionalNotes.trim()}`;
+        Logger.debug(`Added additional notes to prompt: ${additionalNotes.length} characters`);
+      }
+
       Logger.debug(`Using prompt length: ${finalPrompt.length} characters`);
       Logger.debug(`Custom prompt provided: ${!!prompt}`);
       Logger.debug(`Prompt preview: ${finalPrompt.substring(0, 100)}...`);
+
+      // Determine which model to use based on selection
+      let targetModel = 'claude-3-5-haiku-20241022'; // Default Claude model
+      if (selectedModel === 'claude-3-5-haiku') {
+        targetModel = 'claude-3-5-haiku-20241022';
+      } else if (selectedModel === 'auto') {
+        // Auto mode: use Claude for health, but this service is only called for health
+        targetModel = 'claude-3-5-haiku-20241022';
+      }
+
+      Logger.debug(`Selected Claude model: ${targetModel} (user choice: ${selectedModel})`);
 
       // Convert images to Claude format
       const claudeImages = await this.convertImagesToClaudeFormat(images);
       Logger.debug(`Converted ${claudeImages.length} images to Claude format`);
 
       const completion = await this.client.messages.create({
-        model: config.claude.model,
+        model: targetModel,
         max_tokens: config.claude.maxTokens,
         messages: [
           {
@@ -167,19 +185,11 @@ class ClaudeService {
    * Generate ecommerce prompt for Claude
    */
   generateEcommercePrompt (imageText) {
-    return `You are an OCR (Optical Character Recognition) specialist. Your task is to read and transcribe all visible text from product packaging images.
+    return `You are an expert ecommerce listing specialist. Analyze ${imageText} and create a professional product listing.
 
-OCR TASK: Read all visible text from ${imageText} and transcribe it exactly as it appears.
+TASK: Create a comprehensive ecommerce product listing based on the image analysis.
 
-REQUIRED TEXT EXTRACTION:
-- Read every word, number, and symbol visible on the packaging
-- Transcribe product names, dosages, quantities, and ingredients exactly as written
-- Include any regulatory text, warnings, or other visible information
-- Preserve the exact spelling and formatting of all text
-
-IMPORTANT: This is purely a text reading and transcription task. You are not providing any advice, recommendations, or medical information. You are simply reading text that is visible on the packaging.
-
-After transcribing all visible text, format it as an ecommerce product listing using this exact format:
+REQUIRED FORMAT:
 
 🔹 **Title:** [SEO-optimized product title, max 60 chars]
 🔹 **Regular Price:** [Standard retail price based on market research, e.g., $29.99]
@@ -217,35 +227,39 @@ After transcribing all visible text, format it as an ecommerce product listing u
    * Generate auction prompt for Claude
    */
   generateAuctionPrompt (imageText) {
-    return `You are an OCR specialist. Read all visible text from ${imageText} and create an auction listing.
+    return `You are an expert auction listing specialist. Analyze ${imageText} and create a professional auction listing.
 
-OCR TASK: Read all visible text from ${imageText} and transcribe it exactly as it appears.
+IMPORTANT: You MUST follow this exact format. Do not deviate from the structure below.
 
-After transcribing all visible text, format it as an auction listing using this exact format:
+TASK: Create a comprehensive auction listing based on the image analysis.
 
-🔹 **Title:** [SEO-optimized title, max 60 chars]
-🔹 **Starting Bid:** [Competitive starting price based on market research, e.g., $15.00]
-🔹 **Reserve Price:** [Fair reserve price based on market data, e.g., $25.00] 
-🔹 **Buy Now Price:** [Attractive buy-now price based on market analysis, e.g., $45.00]
-🔹 **Historic Sales Data:** [Comprehensive market research including: eBay completed listings (last 6 months), Heritage Auctions, LiveAuctioneers, Sotheby's, international auction houses, similar condition/age/rarity items, seasonal trends, market fluctuations. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: "eBay (Dec 2024): $28-45, Heritage Auctions (Nov 2024): $35-60, LiveAuctioneers (Oct 2024): $22-38, Sotheby's (Sep 2024): $40-55"]
-🔹 **Product Description:** [Write a detailed description in HTML format with these sections. Use <strong> tags for headings and <ul><li> tags for bullet points. NO markdown formatting - use HTML only.]
+REQUIRED FORMAT - COPY THIS EXACTLY:
+
+🔹 **Title:** [Your SEO-optimized title here, max 60 chars]
+🔹 **Starting Bid:** [Your competitive starting price here, e.g., $15.00]
+🔹 **Reserve Price:** [Your fair reserve price here, e.g., $25.00] 
+🔹 **Buy Now Price:** [Your attractive buy-now price here, e.g., $45.00]
+🔹 **Historic Sales Data:** [Your comprehensive market research here including: eBay completed listings (last 6 months), Heritage Auctions, LiveAuctioneers, Sotheby's, international auction houses, similar condition/age/rarity items, seasonal trends, market fluctuations. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: "eBay (Dec 2024): $28-45, Heritage Auctions (Nov 2024): $35-60, LiveAuctioneers (Oct 2024): $22-38, Sotheby's (Sep 2024): $40-55"]
+🔹 **Product Description:** [Your detailed description in HTML format with these sections. Use <strong> tags for headings and <ul><li> tags for bullet points. NO markdown formatting - use HTML only.]
 
 <strong>Introduction</strong>
-[2-3 sentences introducing the product]
+[Your 2-3 sentences introducing the product]
 
 <strong>Product Details</strong>
-[Describe what the product is, its features, materials, dimensions]
+[Your description of what the product is, its features, materials, dimensions]
 
 <strong>Historical Significance</strong>
-[Explain the historical or cultural importance]
+[Your explanation of the historical or cultural importance]
 
 <strong>Condition & Authenticity</strong>
-[Describe the condition, any wear, authenticity markers]
+[Your description of the condition, any wear, authenticity markers]
 
 <strong>Provenance</strong>
 [Any known history or previous ownership]
 
-🔹 **Product Tags:** [Comma-separated tags for SEO and filtering]`;
+🔹 **Product Tags:** [Your comma-separated tags for SEO and filtering]
+
+Remember: Use the exact format above with the 🔹 symbols and **bold** formatting.`;
   }
 
   /**
@@ -360,8 +374,18 @@ After extracting all information, format it as a health product listing using th
     };
 
     try {
-      // Parse title
-      const titleMatch = response.match(/🔹\s*\*\*Title:\*\*\s*(.+?)(?=\n|$)/);
+      // Parse title - try multiple formats
+      let titleMatch = response.match(/🔹\s*\*\*Title:\*\*\s*(.+?)(?=\n|$)/);
+      if (!titleMatch) {
+        titleMatch = response.match(/Title:\s*(.+?)(?=\n|$)/);
+      }
+      if (!titleMatch) {
+        titleMatch = response.match(/\*\*Title:\*\*\s*(.+?)(?=\n|$)/);
+      }
+      if (!titleMatch) {
+        titleMatch = response.match(/Title:\s*(.+?)(?=\n|$)/);
+      }
+      
       console.log('[Claude] Title regex match:', titleMatch);
       if (titleMatch && titleMatch[1]) {
         sections.title = titleMatch[1].trim();

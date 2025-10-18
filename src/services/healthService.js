@@ -14,7 +14,7 @@ class HealthService {
    * @param {string} prompt - Custom prompt (optional)
    * @returns {Promise<Object>} Generated listing data
    */
-  async generateListing (images, prompt = null) {
+  async generateListing (images, prompt = null, additionalNotes = null, selectedModel = 'auto') {
     try {
       Logger.ai('Health', `Generating health listing with ${images.length} images`);
 
@@ -25,7 +25,7 @@ class HealthService {
       }
 
       // Generate listing using Claude (let claudeService handle the prompt)
-      const result = await this.claudeService.generateListing(images, 'health');
+      const result = await this.claudeService.generateListing(images, 'health', prompt, additionalNotes, selectedModel);
 
       // Override the model used to show it's health-specific
       result.modelUsed = 'claude-health';

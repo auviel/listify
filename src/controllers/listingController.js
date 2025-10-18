@@ -1,6 +1,7 @@
 /* eslint-disable no-console */
 const OpenAIService = require('../services/openaiService');
 const HealthService = require('../services/healthService');
+const ClaudeService = require('../services/claudeService');
 const ImageService = require('../services/imageService');
 const config = require('../config');
 const Logger = require('../utils/logger');
@@ -12,6 +13,7 @@ class ListingController {
   constructor () {
     this.openaiService = new OpenAIService();
     this.healthService = new HealthService();
+    this.claudeService = new ClaudeService();
     this.imageService = new ImageService();
   }
 
@@ -32,6 +34,8 @@ class ListingController {
         filesCount: req.files ? req.files.length : 0,
         businessType: req.body.businessType,
         hasAiPrompt: !!req.body.aiPrompt,
+        hasAdditionalNotes: !!req.body.additionalNotes,
+        selectedModel: req.body.aiModel || 'auto',
         fileNames: req.files ? req.files.map(f => f.originalname) : [],
         fileDetails: req.files
           ? req.files.map(f => ({
@@ -69,12 +73,16 @@ class ListingController {
 
       // Generate listing using appropriate service
       let result;
+      const selectedModel = req.body.aiModel || 'auto';
+
       if (businessType === 'health') {
         // Use Health Service (Claude) for health/pharmaceutical products
         try {
           result = await this.healthService.generateListing(
             processedImages,
-            req.body.aiPrompt
+            req.body.aiPrompt,
+            req.body.additionalNotes,
+            selectedModel
           );
         } catch (healthError) {
           console.error(`[${requestId}] Health service error:`, healthError);
@@ -86,13 +94,35 @@ class ListingController {
             timestamp: new Date().toISOString()
           });
         }
+      } else if (selectedModel === 'claude-3-5-haiku') {
+        // Use Claude Service for auction/ecommerce when Claude is selected
+        try {
+          result = await this.claudeService.generateListing(
+            processedImages,
+            businessType,
+            req.body.aiPrompt,
+            req.body.additionalNotes,
+            selectedModel
+          );
+        } catch (claudeError) {
+          console.error(`[${requestId}] Claude service error:`, claudeError);
+          return res.status(500).json({
+            success: false,
+            error: 'Claude analysis service error',
+            details: claudeError.message,
+            requestId,
+            timestamp: new Date().toISOString()
+          });
+        }
       } else {
-        // Use OpenAI Service for other business types
+        // Use OpenAI Service for other business types and models
         result = await this.openaiService.generateListing(
           processedImages,
           businessType,
           req.body.aiPrompt,
-          req.files // Pass original files for fallback filename extraction
+          req.files, // Pass original files for fallback filename extraction
+          req.body.additionalNotes, // Pass additional notes
+          selectedModel // Pass selected model
         );
       }
 

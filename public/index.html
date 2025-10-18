@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Listify by Auviel - AI-Powered Product Listings</title>
     
     <!-- Favicon and Browser Icons -->
@@ -83,7 +83,6 @@
                     <button class="tab-btn" data-tab="autos" onclick="switchTab('autos')" disabled>
                         <i class="fas fa-car"></i>
                         Autos
-                        <span class="coming-soon">Coming soon</span>
                     </button>
                 </div>
             </div>
@@ -93,9 +92,8 @@
                 <div class="modern-card">
                     <!-- Header -->
                     <div class="upload-header">
-                       
-                        <h2 id="uploadTitle">Upload Product Images</h2>
-                        <p class="upload-subtitle" id="uploadSubtitle">Drag and drop product photos to get started. We support JPG, PNG, and HEIC. Your uploads are private and secure.</p>
+                        <h2 id="uploadTitle">Upload Images</h2>
+                        <p class="upload-subtitle" id="uploadSubtitle">Drag and drop images to get started</p>
                     </div>
                     
                     <!-- Image Preview Section (shown when images are uploaded) -->
@@ -120,6 +118,46 @@
                                 <i class="fas fa-folder-open"></i>
                                 Choose Files
                             </button>
+                        </div>
+                    </div>
+
+                    <!-- Additional Notes Section -->
+                    <div class="additional-notes-section" id="additionalNotesSection" style="display: none;">
+                        <div class="notes-header">
+                            <h3>
+                                <i class="fas fa-edit"></i>
+                                Additional Notes
+                            </h3>
+                        </div>
+                        <div class="notes-content">
+                            <textarea 
+                                id="additionalNotes" 
+                                class="notes-textarea" 
+                                placeholder="Add any extra details about your product..."
+                                rows="3"
+                                maxlength="1000"
+                            ></textarea>
+                            <div class="notes-footer">
+                                <span class="char-count" id="charCount">0/1000</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI Model Selector Section -->
+                    <div class="model-selector-section" id="modelSelectorSection" style="display: none;">
+                        <div class="model-header">
+                            <h3>
+                                <i class="fas fa-cog"></i>
+                                AI Model
+                            </h3>
+                        </div>
+                        <div class="model-content">
+                            <select id="aiModelSelect" class="model-dropdown">
+                                <option value="auto">Auto (Recommended)</option>
+                                <option value="gpt-4o-mini">GPT-4o-mini</option>
+                                <option value="gpt-4o">GPT-4o</option>
+                                <option value="claude-3-5-haiku" id="claudeOption" style="display: none;">Claude 3.5 Haiku</option>
+                            </select>
                         </div>
                     </div>
 

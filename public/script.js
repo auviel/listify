@@ -1,3 +1,4 @@
+/* eslint-disable no-console, no-unused-vars, no-undef */
 // Global variables
 let uploadedImages = [];
 let progressInterval = null;
@@ -14,14 +15,14 @@ let ecommerceProcessor;
 let autosProcessor;
 
 // Check if content is valid (not just fallback values)
-function checkValidContent(data, businessType) {
+function checkValidContent (data, businessType) {
   if (!data || typeof data !== 'object') {
     return false;
   }
 
   // Check title validity - must be meaningful and not fallback
-  const titleValid = data.title && 
-    data.title !== 'Product Title' && 
+  const titleValid = data.title &&
+    data.title !== 'Product Title' &&
     data.title !== 'Product' &&
     data.title !== 'Premium Product' &&
     data.title !== 'Vintage Item' &&
@@ -29,7 +30,7 @@ function checkValidContent(data, businessType) {
     data.title.trim().length > 10; // Increased minimum length for meaningful titles
 
   // Check description validity - must be substantial content
-  const descriptionValid = data.description && 
+  const descriptionValid = data.description &&
     data.description !== 'Product description will be generated here.' &&
     data.description !== 'Auction description will be generated here.' &&
     data.description !== 'Automotive description will be generated here.' &&
@@ -47,7 +48,7 @@ function checkValidContent(data, businessType) {
   if (businessType === 'ecommerce') {
     // Only check pricing if it exists, don't fail if it's missing
     if (data.regularPrice) {
-      const hasValidPricing = data.regularPrice !== '$29.99' && 
+      const hasValidPricing = data.regularPrice !== '$29.99' &&
         data.regularPrice !== '$0.00' &&
         data.regularPrice !== 'N/A';
       pricingValid = hasValidPricing;
@@ -271,10 +272,10 @@ async function initializeServices () {
 }
 
 // Initialize tab state from localStorage
-function initializeTabState() {
+function initializeTabState () {
   // Get the saved tab from localStorage (already set in global variable)
   const savedTab = localStorage.getItem('selectedTab') || 'auction';
-  
+
   // Validate that the saved tab is valid
   const validTabs = ['auction', 'ecommerce', 'autos', 'health'];
   if (!validTabs.includes(savedTab)) {
@@ -284,19 +285,19 @@ function initializeTabState() {
   } else {
     currentTab = savedTab;
   }
-  
+
   // Update the UI to reflect the saved tab
   updateTabButtons();
   updateUIForTab(currentTab);
 }
 
 // Update tab button states
-function updateTabButtons() {
+function updateTabButtons () {
   // Remove active class from all tab buttons
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.classList.remove('active');
   });
-  
+
   // Add active class to the current tab button
   const currentTabButton = document.querySelector(`[data-tab='${currentTab}']`);
   if (currentTabButton) {
@@ -306,9 +307,13 @@ function updateTabButtons() {
 
 // Initialize processing modules
 function initializeProcessors () {
-  auctionProcessor = new AuctionProcessor();
-  ecommerceProcessor = new EcommerceProcessor();
-  autosProcessor = new AutosProcessor();
+  try {
+    auctionProcessor = new AuctionProcessor();
+    ecommerceProcessor = new EcommerceProcessor();
+    autosProcessor = new AutosProcessor();
+  } catch (error) {
+    console.warn('Some processors failed to initialize:', error);
+  }
 }
 
 // Initialize event listeners
@@ -356,6 +361,31 @@ function initializeEventListeners () {
   const rateStatus = document.getElementById('rateStatus');
   if (rateStatus) {
     rateStatus.addEventListener('click', refreshRates);
+  }
+
+  // Additional notes character count
+  const additionalNotes = document.getElementById('additionalNotes');
+  const charCount = document.getElementById('charCount');
+  if (additionalNotes && charCount) {
+    additionalNotes.addEventListener('input', function () {
+      const length = this.value.length;
+      charCount.textContent = `${length}/1000 characters`;
+
+      // Change color based on character count
+      if (length > 900) {
+        charCount.style.color = 'var(--warning-color)';
+      } else if (length > 800) {
+        charCount.style.color = 'var(--info-color)';
+      } else {
+        charCount.style.color = 'var(--text-muted)';
+      }
+    });
+  }
+
+  // Model selector event listeners
+  const modelSelect = document.getElementById('aiModelSelect');
+  if (modelSelect) {
+    modelSelect.addEventListener('change', updateModelSelectorForTab);
   }
 }
 
@@ -442,7 +472,7 @@ function handleDragLeave (event) {
 }
 
 // Handle drop
-function handleDrop(event) {
+function handleDrop (event) {
   event.preventDefault();
   if (uploadArea) {
     uploadArea.classList.remove('dragover');
@@ -453,7 +483,7 @@ function handleDrop(event) {
 }
 
 // Process uploaded files
-async function processFiles(files) {
+async function processFiles (files) {
   const imageFiles = files.filter(
     (file) =>
       file.type.startsWith('image/') ||
@@ -502,6 +532,7 @@ async function processFiles(files) {
           }
         }
       } else {
+        // File is not HEIC/HEIF, use as-is
       }
 
       const reader = new FileReader();
@@ -510,7 +541,7 @@ async function processFiles(files) {
           file: processedFile,
           dataUrl: e.target.result,
           id: Date.now() + Math.random(),
-          originalName: file.name,
+          originalName: file.name
         };
 
         uploadedImages.push(imageData);
@@ -526,7 +557,7 @@ async function processFiles(files) {
 }
 
 // Display image preview
-function displayImagePreview(imageData) {
+function displayImagePreview (imageData) {
   if (!imagePreview) {
     console.error('Image preview element not found!');
     return;
@@ -550,10 +581,23 @@ function displayImagePreview(imageData) {
   if (imagePreviewSection) {
     imagePreviewSection.style.display = 'block';
   }
+
+  // Show additional notes section when first image is added
+  const additionalNotesSection = document.getElementById('additionalNotesSection');
+  if (additionalNotesSection) {
+    additionalNotesSection.style.display = 'block';
+  }
+
+  // Show model selector section when first image is added
+  const modelSelectorSection = document.getElementById('modelSelectorSection');
+  if (modelSelectorSection) {
+    modelSelectorSection.style.display = 'block';
+    updateModelSelectorForTab();
+  }
 }
 
 // Remove image
-function removeImage(imageId) {
+function removeImage (imageId) {
   uploadedImages = uploadedImages.filter((img) => img.id !== imageId);
   const previewItem = document.querySelector(`[data-id='${imageId}']`);
   if (previewItem) {
@@ -566,20 +610,32 @@ function removeImage(imageId) {
     if (imagePreviewSection) {
       imagePreviewSection.style.display = 'none';
     }
+
+    // Hide additional notes section if no images remain
+    const additionalNotesSection = document.getElementById('additionalNotesSection');
+    if (additionalNotesSection) {
+      additionalNotesSection.style.display = 'none';
+    }
+
+    // Hide model selector section if no images remain
+    const modelSelectorSection = document.getElementById('modelSelectorSection');
+    if (modelSelectorSection) {
+      modelSelectorSection.style.display = 'none';
+    }
   }
 
   updateGenerateButton();
 }
 
 // Update generate button state
-function updateGenerateButton() {
+function updateGenerateButton () {
   if (generateBtn) {
     generateBtn.disabled = uploadedImages.length === 0;
   }
 }
 
 // Generate listing with retry mechanism
-async function generateListing(retryCount = 0) {
+async function generateListing (retryCount = 0) {
   if (uploadedImages.length === 0) {
     showToast('Please upload at least one image', 'error');
     return;
@@ -644,6 +700,17 @@ async function generateListing(retryCount = 0) {
       formData.append('aiPrompt', aiPrompt);
     }
 
+    // Add additional notes if provided
+    const additionalNotes = document.getElementById('additionalNotes');
+    if (additionalNotes && additionalNotes.value.trim()) {
+      formData.append('additionalNotes', additionalNotes.value.trim());
+    }
+
+    // Add selected AI model
+    const selectedModel = document.getElementById('aiModelSelect');
+    if (selectedModel) {
+      formData.append('aiModel', selectedModel.value);
+    }
 
     // Call backend API using service
     const result = await apiService.generateListing(formData);
@@ -750,7 +817,7 @@ function displayResults (sections) {
 }
 
 // Populate results in UI
-function populateResults(sections) {
+function populateResults (sections) {
   // Title
   const titleElement = document.getElementById('titleContent');
   if (titleElement) {
@@ -817,7 +884,7 @@ function populateResults(sections) {
   const codeElement = document.getElementById('descriptionCodeContent');
 
   if (descriptionElement) {
-    let description =
+    const description =
       sections.description || 'Product description will be generated here.';
 
     // Convert markdown to HTML
@@ -901,7 +968,7 @@ function populateResults(sections) {
 }
 
 // Copy to clipboard
-async function copyToClipboard(elementId, type) {
+async function copyToClipboard (elementId, type) {
   const element = document.getElementById(elementId);
   let textToCopy = '';
 
@@ -941,7 +1008,7 @@ async function copyToClipboard(elementId, type) {
 }
 
 // Show toast notification
-function showToast(message, type = 'info') {
+function showToast (message, type = 'info') {
   const toast = document.getElementById('toast');
   toast.textContent = message;
   toast.className = `toast ${type}`;
@@ -953,7 +1020,7 @@ function showToast(message, type = 'info') {
 }
 
 // HEIC to JPEG conversion
-async function convertHeicToJpeg(heicFile) {
+async function convertHeicToJpeg (heicFile) {
   try {
     // Validate that this is actually a HEIC file
     if (
@@ -966,10 +1033,10 @@ async function convertHeicToJpeg(heicFile) {
     }
 
     // Convert HEIC to JPEG blob using heic2any library
-    const convertedBlob = await heic2any({
+    const convertedBlob = await window.heic2any({
       blob: heicFile,
       toType: 'image/jpeg',
-      quality: 0.8, // Reduced quality for smaller file size
+      quality: 0.8 // Reduced quality for smaller file size
     });
 
     // Create a new File object from the converted blob
@@ -988,22 +1055,22 @@ async function convertHeicToJpeg(heicFile) {
   }
 }
 
-  // Show error state
-  function showErrorState(message) {
-    // Hide loading and results, show error
-    const resultsContent = document.getElementById('resultsContent');
-    const errorState = document.getElementById('errorState');
-    const errorMessage = document.getElementById('errorMessage');
-    const resultsSection = document.getElementById('resultsSection');
+// Show error state
+function showErrorState (message) {
+  // Hide loading and results, show error
+  const resultsContent = document.getElementById('resultsContent');
+  const errorState = document.getElementById('errorState');
+  const errorMessage = document.getElementById('errorMessage');
+  const resultsSection = document.getElementById('resultsSection');
 
-    if (resultsContent) resultsContent.style.display = 'none';
-    if (errorState) errorState.style.display = 'flex';
-    if (errorMessage) errorMessage.textContent = message;
-    if (resultsSection) resultsSection.style.display = 'block';
-  }
+  if (resultsContent) resultsContent.style.display = 'none';
+  if (errorState) errorState.style.display = 'flex';
+  if (errorMessage) errorMessage.textContent = message;
+  if (resultsSection) resultsSection.style.display = 'block';
+}
 
 // Retry upload - clear images and go back to upload
-function retryUpload() {
+function retryUpload () {
   // Clear uploaded images
   uploadedImages = [];
 
@@ -1044,7 +1111,7 @@ function retryUpload() {
 }
 
 // Switch between description tabs (Preview/Code)
-function switchDescriptionTab(tabName) {
+function switchDescriptionTab (tabName) {
   // Hide all tab contents
   const tabContents = document.querySelectorAll('.desc-tab-content');
   tabContents.forEach((content) => content.classList.remove('active'));
@@ -1091,7 +1158,7 @@ function switchDescriptionTab(tabName) {
 }
 
 // Toggle description edit mode
-function toggleDescriptionEdit() {
+function toggleDescriptionEdit () {
   const textarea = document.getElementById('descriptionContent');
   const editBtn = document.getElementById('editDescriptionBtn');
   const editBtnText = document.getElementById('editBtnText');
@@ -1119,7 +1186,7 @@ function toggleDescriptionEdit() {
 }
 
 // Smart copy function that copies based on active tab
-function copyDescriptionContent() {
+function copyDescriptionContent () {
   const activeTab = document.querySelector('.desc-tab-btn.active');
   const tabName = activeTab
     ? activeTab.getAttribute('data-desc-tab')
@@ -1159,27 +1226,27 @@ function copyDescriptionContent() {
 // Scroll indicator functionality removed for simplicity
 
 // Show image tips
-function showImageTips() {
+function showImageTips () {
   const tips = [
     '📸 Use good lighting - natural light works best',
     '🔍 Ensure the product is clearly visible and in focus',
     '📱 Take photos from multiple angles',
     '🎯 Make sure the product fills most of the frame',
     '✨ Avoid blurry or low-resolution images',
-    '🌅 Use a clean, uncluttered background',
+    '🌅 Use a clean, uncluttered background'
   ];
 
   const tipsText = tips.join('\n\n');
-  showToast('Image Tips:\n' + tipsText, 'info');
+  showToast(`Image Tips:\n${tipsText}`, 'info');
 
   // For better UX, show a more detailed modal or expand the tips
   setTimeout(() => {
-    alert('📸 Image Tips for Better Results:\n\n' + tips.join('\n\n'));
+    alert(`📸 Image Tips for Better Results:\n\n${tips.join('\n\n')}`);
   }, 1000);
 }
 
 // Create new listing - reset everything
-function createNewListing() {
+function createNewListing () {
   // Clear uploaded images
   uploadedImages = [];
 
@@ -1210,12 +1277,12 @@ function createNewListing() {
 }
 
 // Theme management
-function initializeTheme() {
+function initializeTheme () {
   const savedTheme = localStorage.getItem('theme') || 'dark';
   document.documentElement.setAttribute('data-theme', savedTheme);
 }
 
-function toggleTheme() {
+function toggleTheme () {
   const currentTheme = document.documentElement.getAttribute('data-theme');
   const newTheme = currentTheme === 'light' ? 'dark' : 'light';
 
@@ -1227,7 +1294,7 @@ function toggleTheme() {
 }
 
 // Progress indicator functions
-function startProgressIndicator() {
+function startProgressIndicator () {
   const progressBar = document.querySelector('.progress-fill');
   if (!progressBar) return;
 
@@ -1239,7 +1306,7 @@ function startProgressIndicator() {
   }, 500);
 }
 
-function stopProgressIndicator() {
+function stopProgressIndicator () {
   if (progressInterval) {
     clearInterval(progressInterval);
     progressInterval = null;
@@ -1273,7 +1340,7 @@ style.textContent = `
 document.head.appendChild(style);
 
 // Toggle function for historic sales data
-function toggleHistoricData() {
+function toggleHistoricData () {
   const content = document.getElementById('historicDataContent');
   const toggleIcon = document.getElementById('historicDataToggle');
 
@@ -1289,9 +1356,9 @@ function toggleHistoricData() {
 }
 
 // Tab switching functionality
-function switchTab(tab) {
+function switchTab (tab) {
   currentTab = tab;
-  
+
   // Save selected tab to localStorage
   localStorage.setItem('selectedTab', tab);
 
@@ -1306,7 +1373,7 @@ function switchTab(tab) {
 }
 
 // Clear all content when switching tabs
-function clearTabContent() {
+function clearTabContent () {
   // Clear uploaded images
   uploadedImages = [];
 
@@ -1336,10 +1403,53 @@ function clearTabContent() {
   if (imagePreviewSection) {
     imagePreviewSection.style.display = 'none';
   }
+
+  // Hide additional notes section
+  const additionalNotesSection = document.getElementById('additionalNotesSection');
+  if (additionalNotesSection) {
+    additionalNotesSection.style.display = 'none';
+  }
+
+  // Clear additional notes
+  const additionalNotes = document.getElementById('additionalNotes');
+  if (additionalNotes) {
+    additionalNotes.value = '';
+  }
+
+  // Reset character count
+  const charCount = document.getElementById('charCount');
+  if (charCount) {
+    charCount.textContent = '0/1000 characters';
+    charCount.style.color = 'var(--text-muted)';
+  }
+
+  // Reset model selector to auto
+  const modelSelect = document.getElementById('aiModelSelect');
+  if (modelSelect) {
+    modelSelect.value = 'auto';
+  }
+  updateModelSelectorForTab();
+}
+
+// Update model selector based on current tab
+function updateModelSelectorForTab () {
+  const claudeOption = document.getElementById('claudeOption');
+  
+  if (currentTab === 'health') {
+    // Show Claude option for health tab
+    if (claudeOption) {
+      claudeOption.style.display = 'block';
+    }
+  } else {
+    // Show Claude option for all tabs (auction, ecommerce, autos)
+    if (claudeOption) {
+      claudeOption.style.display = 'block';
+    }
+  }
 }
 
 // Update UI elements based on current tab
-function updateUIForTab(tab) {
+function updateUIForTab (tab) {
   const uploadTitle = document.getElementById('uploadTitle');
   const uploadSubtitle = document.getElementById('uploadSubtitle');
 
@@ -1349,9 +1459,10 @@ function updateUIForTab(tab) {
   if (tab === 'ecommerce') {
     // Update upload section text for ecommerce
     if (uploadTitle) uploadTitle.textContent = 'Upload Product Images';
-    if (uploadSubtitle)
+    if (uploadSubtitle) {
       uploadSubtitle.textContent =
         'Upload your product photos to generate optimized ecommerce listings with competitive pricing and compelling descriptions.';
+    }
 
     // Update pricing section for ecommerce
     if (ecommerceProcessor && ecommerceProcessor.updateUI) {
@@ -1360,9 +1471,10 @@ function updateUIForTab(tab) {
   } else if (tab === 'auction') {
     // Update upload section text for auction
     if (uploadTitle) uploadTitle.textContent = 'Upload Product Images';
-    if (uploadSubtitle)
+    if (uploadSubtitle) {
       uploadSubtitle.textContent =
         'Drag and drop product photos to get started. We support JPG, PNG, and HEIC. Your uploads are private and secure.';
+    }
 
     // Update pricing section for auction
     if (auctionProcessor && auctionProcessor.updateUI) {
@@ -1371,9 +1483,10 @@ function updateUIForTab(tab) {
   } else if (tab === 'health') {
     // Update upload section text for health/pharmaceutical
     if (uploadTitle) uploadTitle.textContent = 'Upload Medication Images';
-    if (uploadSubtitle)
+    if (uploadSubtitle) {
       uploadSubtitle.textContent =
         'Upload medication packaging photos to generate accurate pharmaceutical listings with proper dosage, ingredients, and safety information.';
+    }
 
     // Update pricing section for health (use ecommerce processor for now)
     if (ecommerceProcessor && ecommerceProcessor.updateUI) {
@@ -1385,9 +1498,10 @@ function updateUIForTab(tab) {
 
     // Update upload section text for autos (future)
     if (uploadTitle) uploadTitle.textContent = 'Upload Vehicle Images';
-    if (uploadSubtitle)
+    if (uploadSubtitle) {
       uploadSubtitle.textContent =
         'Upload vehicle photos to generate automotive listings with market valuations and detailed specifications.';
+    }
 
     // Update pricing section for autos
     if (autosProcessor && autosProcessor.updateUI) {
@@ -1399,7 +1513,7 @@ function updateUIForTab(tab) {
 // Legacy pricing functions removed - now handled by processors
 
 // Hide results section
-function hideResults() {
+function hideResults () {
   if (resultsSection) {
     resultsSection.style.display = 'none';
   }
@@ -1414,21 +1528,21 @@ function hideResults() {
 }
 
 // Currency handling functions
-function handleCurrencyChange(event) {
+function handleCurrencyChange (event) {
   currentCurrency = event.target.value;
   localStorage.setItem('selectedCurrency', currentCurrency);
   currencyService.updateCurrencyDisplay(currentCurrency);
 }
 
-async function refreshRates() {
+async function refreshRates () {
   await currencyService.refreshRates();
 }
 
-function formatPrice(price, currency = currentCurrency) {
+function formatPrice (price, currency = currentCurrency) {
   return currencyService.formatPrice(price, currency);
 }
 
-function convertPrice(
+function convertPrice (
   price,
   fromCurrency = 'CAD',
   toCurrency = currentCurrency
@@ -1439,7 +1553,7 @@ function convertPrice(
 // Navigation functionality (removed back button)
 
 // Download result functionality
-function downloadResult() {
+function downloadResult () {
   if (uploadedImages.length === 0) {
     showToast('No results to download', 'error');
     return;
