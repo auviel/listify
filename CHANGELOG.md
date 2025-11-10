@@ -53,6 +53,8 @@
 - Resolved "functions and builds cannot be used together" error
 - Improved error messages for blob upload failures
 - Enhanced client-side compression reliability
+- **Fixed health product description parsing**: Now correctly recognizes "Product Details:" section in addition to "Product Description:", "Benefits:", and "Key Features:"
+- **Fixed image media type detection**: Automatically detects PNG, JPEG, GIF, and WebP formats from blob URLs instead of hardcoding JPEG, preventing API errors for PNG images
 
 ---
 

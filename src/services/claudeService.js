@@ -117,12 +117,12 @@ class ClaudeService {
           // If it's a blob URL, we need to convert it to base64
           console.log(`[Claude] Converting blob URL to base64: ${url}`);
           try {
-            const base64Data = await this.convertBlobUrlToBase64(url);
+            const { base64Data, mediaType } = await this.convertBlobUrlToBase64(url);
             convertedImages.push({
               type: 'image',
               source: {
                 type: 'base64',
-                media_type: 'image/jpeg',
+                media_type: mediaType,
                 data: base64Data
               }
             });
@@ -140,6 +140,7 @@ class ClaudeService {
 
   /**
    * Convert blob URL to base64
+   * @returns {Promise<{base64Data: string, mediaType: string}>}
    */
   async convertBlobUrlToBase64 (blobUrl) {
     try {
@@ -149,6 +150,29 @@ class ClaudeService {
         throw new Error(`Failed to fetch blob: ${response.status}`);
       }
 
+      // Get the Content-Type from response headers
+      let mediaType = response.headers.get('content-type');
+      
+      // If Content-Type is not available, try to detect from URL extension
+      if (!mediaType || !mediaType.startsWith('image/')) {
+        const urlLower = blobUrl.toLowerCase();
+        if (urlLower.includes('.png')) {
+          mediaType = 'image/png';
+        } else if (urlLower.includes('.gif')) {
+          mediaType = 'image/gif';
+        } else if (urlLower.includes('.webp')) {
+          mediaType = 'image/webp';
+        } else if (urlLower.includes('.jpg') || urlLower.includes('.jpeg')) {
+          mediaType = 'image/jpeg';
+        } else {
+          // Default to jpeg if we can't determine
+          mediaType = 'image/jpeg';
+        }
+        console.log(`[Claude] Detected media type from URL: ${mediaType}`);
+      } else {
+        console.log(`[Claude] Using Content-Type from headers: ${mediaType}`);
+      }
+
       // Get the buffer
       const buffer = await response.arrayBuffer();
 
@@ -156,7 +180,7 @@ class ClaudeService {
       const base64 = Buffer.from(buffer).toString('base64');
 
       console.log(`[Claude] Successfully converted blob URL to base64 (${base64.length} chars)`);
-      return base64;
+      return { base64Data: base64, mediaType };
     } catch (error) {
       console.error('[Claude] Error converting blob URL to base64:', error.message);
       throw error;
@@ -466,8 +490,9 @@ After extracting all information, format it as a health product listing using th
           const trimmedLine = line.trim();
           console.log('[Claude] Processing line:', trimmedLine);
 
-          // Start collecting after "Product Description:" or "Benefits:" or "Key Features:"
+          // Start collecting after "Product Description:" or "Product Details:" or "Benefits:" or "Key Features:"
           if (trimmedLine.includes('Product Description:') ||
+                  trimmedLine.includes('Product Details:') ||
                   trimmedLine.includes('Benefits:') ||
                   trimmedLine.includes('Key Features:')) {
             collectingDescription = true;
@@ -475,12 +500,18 @@ After extracting all information, format it as a health product listing using th
             continue;
           }
 
-          // Stop collecting at certain sections
-          if (trimmedLine.includes('Recommended Usage:') ||
-                  trimmedLine.includes('Manufacturer:') ||
+          // Stop collecting at certain sections (only if they're standalone section headers, not bullet points)
+          // Check if line is a section header (not starting with - or • or other list markers)
+          const isSectionHeader = !trimmedLine.match(/^[-•*]\s?/) && 
+                                  trimmedLine.endsWith(':');
+          
+          if (isSectionHeader && (
+                  trimmedLine.includes('Recommended Usage:') ||
                   trimmedLine.includes('Size:') ||
                   trimmedLine.includes('Price:') ||
-                  trimmedLine.includes('Note:')) {
+                  trimmedLine.includes('Note:') ||
+                  trimmedLine.includes('Product Tags:') ||
+                  trimmedLine.includes('Tags:'))) {
             break;
           }
 
