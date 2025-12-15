@@ -342,7 +342,7 @@ class ListingController {
   }
 
   /**
-   * Get signed upload URL for direct blob upload
+   * Get signed upload URL for direct blob upload (now backed by Cloudflare R2)
    * @param {Object} req - Express request object
    * @param {Object} res - Express response object
    */
@@ -362,18 +362,21 @@ class ListingController {
       const fileExtension = filename.split('.').pop() || 'jpg';
       const uniqueFilename = `auviel-${timestamp}-${Math.random().toString(36).substr(2, 9)}.${fileExtension}`;
 
-      // Create signed upload URL using Vercel Blob
-      const { put } = require('@vercel/blob');
-      
-      const blob = await put(uniqueFilename, Buffer.alloc(0), {
-        access: 'public',
-        token: config.blob.token,
-        contentType
-      });
+      if (!config.r2.enabled) {
+        return res.status(500).json({
+          success: false,
+          error: 'R2 storage is not configured on the server'
+        });
+      }
+
+      // Create signed upload URL using Cloudflare R2 (S3-compatible)
+      const { getPresignedUploadUrl } = require('../services/r2Service');
+
+      const url = await getPresignedUploadUrl(uniqueFilename, contentType);
 
       res.json({
         success: true,
-        url: blob.url,
+        url,
         filename: uniqueFilename
       });
     } catch (error) {
@@ -404,8 +407,15 @@ class ListingController {
           configured: !!config.openai.apiKey,
           model: config.openai.model
         },
-        blob: {
-          enabled: config.blob.enabled
+        storage: {
+          r2: {
+            enabled: config.r2.enabled,
+            bucket: config.r2.bucketName,
+            hasPublicBaseUrl: !!config.r2.publicBaseUrl
+          },
+          legacyBlob: {
+            enabled: config.blob.enabled
+          }
         },
         upload: {
           maxFileSize: config.upload.maxFileSize,
@@ -440,6 +450,16 @@ class ListingController {
       rateLimit: {
         windowMs: config.rateLimit.windowMs,
         max: config.rateLimit.max
+      },
+      storage: {
+        r2: {
+          enabled: config.r2.enabled,
+          bucket: config.r2.bucketName,
+          publicBaseUrl: config.r2.publicBaseUrl || null
+        },
+        legacyBlob: {
+          enabled: config.blob.enabled
+        }
       }
     };
 

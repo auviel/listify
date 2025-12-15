@@ -100,6 +100,16 @@ class OpenAIService {
           console.log(`[OpenAI] ${targetModel} produced good response, using it.`);
         }
       } catch (error) {
+        // Log detailed error for investigation
+        console.error(`[OpenAI] ${targetModel} request failed:`, {
+          message: error.message,
+          code: error.code,
+          type: error.type,
+          status: error.status,
+          statusCode: error.statusCode,
+          responseError: error.response?.data || error.response?.error || null
+        });
+
         // Only try GPT-4o if user selected auto mode and we started with GPT-4o-mini
         if (selectedModel === 'auto' && targetModel === 'gpt-4o-mini') {
           console.log('[OpenAI] GPT-4o-mini failed, falling back to GPT-4o...');

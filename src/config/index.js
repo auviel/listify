@@ -44,10 +44,20 @@ const config = {
     allowedExtensions: ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic', '.heif']
   },
 
-  // Vercel Blob Storage
+  // Vercel Blob Storage (legacy - replaced by R2 but kept for backward compatibility)
   blob: {
     token: process.env.BLOB_READ_WRITE_TOKEN,
     enabled: !!process.env.BLOB_READ_WRITE_TOKEN
+  },
+
+  // Cloudflare R2 Storage (S3-compatible)
+  r2: {
+    accountId: process.env.R2_ACCOUNT_ID,
+    accessKeyId: process.env.R2_ACCESS_KEY_ID,
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+    bucketName: process.env.R2_BUCKET_NAME || 'listify-bucket',
+    publicBaseUrl: process.env.R2_PUBLIC_BASE_URL || '',
+    enabled: !!(process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && (process.env.R2_PUBLIC_BASE_URL || process.env.R2_BUCKET_NAME))
   },
 
   // Rate Limiting
@@ -98,9 +108,9 @@ const validateConfig = () => {
     // console.warn('⚠️  OpenAI API key not configured');
   }
 
-  if (!config.blob.token) {
-    // console.warn('⚠️  Vercel Blob Storage not configured - using fallback compression');
-  }
+  // if (!config.blob.token && !config.r2.enabled) {
+  //   console.warn('⚠️  No external blob storage configured - using base64 compression fallback');
+  // }
 };
 
 // Initialize validation

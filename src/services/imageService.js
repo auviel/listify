@@ -1,7 +1,7 @@
 /* eslint-disable no-console */
-const { put } = require('@vercel/blob');
 const config = require('../config');
 const Logger = require('../utils/logger');
+const { uploadBufferToR2 } = require('./r2Service');
 
 /**
  * Image Processing Service
@@ -71,7 +71,8 @@ class ImageService {
   async processImage (file) {
     try {
       Logger.debug(`Processing image: ${file.originalname}, type: ${file.mimetype}, size: ${file.size}`);
-      Logger.debug(`Blob storage enabled: ${config.blob.enabled}, token configured: ${!!config.blob.token}`);
+      Logger.debug(`Blob storage enabled (legacy): ${config.blob.enabled}, token configured: ${!!config.blob.token}`);
+      Logger.debug(`R2 storage enabled: ${config.r2.enabled}, bucket: ${config.r2.bucketName}`);
 
       // Check if it's a WebP file and handle it specially
       if (file.mimetype === 'image/webp' || file.originalname.toLowerCase().endsWith('.webp')) {
@@ -99,23 +100,23 @@ class ImageService {
         }
       }
 
-      // Try to upload to Vercel Blob Storage first
-      if (config.blob.enabled) {
-        Logger.debug('Attempting to upload to blob storage...');
+      // Try to upload to Cloudflare R2 Storage first
+      if (config.r2.enabled) {
+        Logger.debug('Attempting to upload to R2 storage...');
         try {
           const imageUrl = await this.uploadToBlobStorage(file);
-          Logger.debug(`Successfully uploaded to blob storage: ${imageUrl}`);
+          Logger.debug(`Successfully uploaded to R2 storage: ${imageUrl}`);
           return {
             type: 'image_url',
             image_url: { url: imageUrl }
           };
         } catch (blobError) {
-          Logger.warn(`Blob storage upload failed: ${blobError.message}`);
+          Logger.warn(`R2 storage upload failed: ${blobError.message}`);
           Logger.debug('Falling back to base64 compression...');
           // Fall through to base64 fallback
         }
       } else {
-        Logger.debug('Blob storage not enabled, using base64 compression...');
+        Logger.debug('R2 storage not enabled, using base64 compression...');
       }
 
       // Fallback to base64 compression
@@ -141,33 +142,28 @@ class ImageService {
   }
 
   /**
-   * Upload image to Vercel Blob Storage
+   * Upload image to Cloudflare R2 Storage
    * @param {Object} file - File object
    * @returns {Promise<string>} Image URL
    */
   async uploadToBlobStorage (file) {
-    if (!config.blob.token) {
-      throw new Error('Blob storage not configured - BLOB_READ_WRITE_TOKEN missing');
+    if (!config.r2.enabled) {
+      throw new Error('R2 storage not configured - missing credentials');
     }
 
     const timestamp = Date.now();
     const fileExtension = file.originalname.split('.').pop() || 'jpg';
     const filename = `auviel-${timestamp}-${Math.random().toString(36).substr(2, 9)}.${fileExtension}`;
 
-    Logger.debug(`Uploading to blob storage: ${filename}, size: ${file.size} bytes`);
+    Logger.debug(`Uploading to R2 storage: ${filename}, size: ${file.size} bytes`);
 
     try {
-      const blob = await put(filename, file.buffer, {
-        access: 'public',
-        token: config.blob.token,
-        contentType: file.mimetype
-      });
-
-      Logger.debug(`Image uploaded to blob storage: ${blob.url}`);
-      return blob.url;
+      const url = await uploadBufferToR2(filename, file.buffer, file.mimetype);
+      Logger.debug(`Image uploaded to R2 storage: ${url}`);
+      return url;
     } catch (error) {
-      Logger.error(`Blob storage upload failed: ${error.message}`);
-      throw new Error(`Blob storage upload failed: ${error.message}`);
+      Logger.error(`R2 storage upload failed: ${error.message}`);
+      throw new Error(`R2 storage upload failed: ${error.message}`);
     }
   }
 

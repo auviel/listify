@@ -154,6 +154,8 @@ class App {
             Logger.debug(`🔑 API Key starts with: ${config.openai.apiKey.substring(0, 7)}...`);
           }
 
+          Logger.info(`📦 R2 Storage: ${config.r2.enabled ? `Enabled (bucket: ${config.r2.bucketName})` : 'Disabled'}`);
+
           resolve(server);
         });
 
