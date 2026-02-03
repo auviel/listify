@@ -567,15 +567,14 @@ ANALYZE THE IMAGE FOR:
 
 Generate an auction listing based on your analysis of ${imageText}. Use this exact format:
 
-🔹 **Title:** [SEO-optimized title, max 60 chars]
+🔹 **Title:** [SEO-optimized title, max 60 chars. Be creative and varied: avoid overusing "Uncommon" or "Rare". Use appetizing alternatives like "Distinctive", "Standout", "Collector-grade", "Notable", "Exceptional", "Sought-after", or specific descriptors that fit the item.]
 🔹 **Starting Bid:** [Competitive starting price based on market research, e.g., $15.00]
 🔹 **Reserve Price:** [Fair reserve price based on market data, e.g., $25.00] 
 🔹 **Buy Now Price:** [Attractive buy-now price based on market analysis, e.g., $45.00]
 🔹 **Historic Sales Data:** [Comprehensive market research including: eBay completed listings (last 6 months), Heritage Auctions, LiveAuctioneers, Sotheby's, international auction houses, similar condition/age/rarity items, seasonal trends, market fluctuations. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: "eBay (Dec 2024): $28-45, Heritage Auctions (Nov 2024): $35-60, LiveAuctioneers (Oct 2024): $22-38, Sotheby's (Sep 2024): $40-55"]
-🔹 **Product Description:** [Write a detailed description in HTML format with these sections. Use <strong> tags for headings and <ul><li> tags for bullet points. NO markdown formatting - use HTML only.]
+🔹 **Product Description:** [Write a detailed description in HTML format. Do NOT use a heading called "Hook". Start with a strong opening paragraph (2-3 compelling sentences that draw the buyer in), then use these sections. Use <strong> tags for headings and <ul><li> tags for bullet points. NO markdown. Do NOT include Auction Terms, bidding rules, reserve price, or payment terms in the description.]
 
-<strong>Introduction</strong>
-[2-3 sentences introducing the product]
+[Opening paragraph: 2-3 compelling sentences introducing the item—no heading above it]
 
 <strong>Product Details</strong>
 [Describe what the product is, its features, materials, dimensions]

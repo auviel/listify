@@ -259,15 +259,14 @@ TASK: Create a comprehensive auction listing based on the image analysis.
 
 REQUIRED FORMAT - COPY THIS EXACTLY:
 
-🔹 **Title:** [Your SEO-optimized title here, max 60 chars]
+🔹 **Title:** [SEO-optimized title, max 60 chars. Be creative and varied: avoid overusing "Uncommon" or "Rare". Use appetizing alternatives like "Distinctive", "Standout", "Collector-grade", "Notable", "Exceptional", "Sought-after", or specific descriptors that fit the item.]
 🔹 **Starting Bid:** [Your competitive starting price here, e.g., $15.00]
 🔹 **Reserve Price:** [Your fair reserve price here, e.g., $25.00] 
 🔹 **Buy Now Price:** [Your attractive buy-now price here, e.g., $45.00]
 🔹 **Historic Sales Data:** [Your comprehensive market research here including: eBay completed listings (last 6 months), Heritage Auctions, LiveAuctioneers, Sotheby's, international auction houses, similar condition/age/rarity items, seasonal trends, market fluctuations. Provide 3-5 recent comparable sales with dates, platforms, and price ranges. Include both high and low outliers for context. Example: "eBay (Dec 2024): $28-45, Heritage Auctions (Nov 2024): $35-60, LiveAuctioneers (Oct 2024): $22-38, Sotheby's (Sep 2024): $40-55"]
-🔹 **Product Description:** [Your detailed description in HTML format with these sections. Use <strong> tags for headings and <ul><li> tags for bullet points. NO markdown formatting - use HTML only.]
+🔹 **Product Description:** [Your detailed description in HTML format. Do NOT use a heading called "Hook". Start with a strong opening paragraph (2-3 compelling sentences that draw the buyer in), then use these sections. Use <strong> tags for headings and <ul><li> tags for bullet points. NO markdown. Do NOT include Auction Terms, bidding rules, reserve price, or payment terms in the description.]
 
-<strong>Introduction</strong>
-[Your 2-3 sentences introducing the product]
+[Opening paragraph: 2-3 compelling sentences introducing the item—no heading above it]
 
 <strong>Product Details</strong>
 [Your description of what the product is, its features, materials, dimensions]
@@ -348,7 +347,7 @@ IMPORTANT: This is for creating accurate pharmaceutical product listings for eco
 
 After extracting all information, format it as a health product listing using this exact format:
 
-🔹 **Title:** [Product name with dosage and quantity, max 60 chars]
+🔹 **Title:** [Write ONLY the product title - no prefix like "Product name:". Include all key information visible on the packaging: brand name, product variant (e.g. Night), active ingredients (e.g. Paracetamol + Diphenhydramine), quantity and form (e.g. 20 Tablets). Example: "Panadol Night Paracetamol + Diphenhydramine 20 Tablets". Max 80 characters.]
 🔹 **Regular Price:** [Standard retail price based on pharmaceutical market research, e.g., $45.99]
 🔹 **Sale Price:** [Discounted price for promotion, e.g., $39.99] 
 🔹 **Wholesale Price:** [Bulk purchase pricing, e.g., $32.99]
@@ -442,6 +441,9 @@ After extracting all information, format it as a health product listing using th
       if (businessType === 'health') {
         if (sections.title.startsWith('Product Listing:')) {
           sections.title = sections.title.replace('Product Listing:', '').trim();
+        }
+        if (sections.title.startsWith('Product name:') || sections.title.startsWith('Product Name:')) {
+          sections.title = sections.title.replace(/^Product\s+[Nn]ame:\s*/i, '').trim();
         }
         if (sections.title.includes('Here\'s a product listing description for')) {
           sections.title = sections.title.replace(/Here's a product listing description for\s*/, '').replace(':', '').trim();

@@ -118,7 +118,7 @@ IMPORTANT: This is for creating accurate pharmaceutical product listings for eco
 
 After extracting all information, format it as a health product listing using this exact format:
 
-🔹 **Title:** [Product name with dosage and quantity, max 60 chars]
+🔹 **Title:** [Write ONLY the product title - no prefix like "Product name:". Include all key information visible on the packaging: brand name, product variant (e.g. Night), active ingredients (e.g. Paracetamol + Diphenhydramine), quantity and form (e.g. 20 Tablets). Example: "Panadol Night Paracetamol + Diphenhydramine 20 Tablets". Max 80 characters.]
 🔹 **Regular Price:** [Standard retail price based on pharmaceutical market research, e.g., $45.99]
 🔹 **Sale Price:** [Discounted price for promotion, e.g., $39.99] 
 🔹 **Wholesale Price:** [Bulk purchase pricing, e.g., $32.99]

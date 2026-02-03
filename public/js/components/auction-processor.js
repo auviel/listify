@@ -46,12 +46,6 @@ class AuctionProcessor {
 
 This ${category} is being offered at auction with competitive bidding. The starting bid represents excellent value, while the reserve price ensures fair market value. The buy-now option provides immediate purchase for those who prefer not to wait for the auction to conclude.
 
-**Auction Terms:**
-• Bidding starts at the listed starting price
-• Reserve price must be met for a successful sale
-• Buy-now option available for immediate purchase
-• All sales are final
-
 **Shipping:** Calculated at checkout
 **Payment:** Secure payment processing available`;
     }
@@ -151,21 +145,20 @@ INPUT (JSON):
   "category": "${productData.category || 'Collectible'}",
   "condition": "${productData.condition || 'Good'}",
   "age": "${productData.age || 'Vintage'}",
-  "rarity": "${productData.rarity || 'Uncommon'}",
+  "rarity": "${productData.rarity || 'assess from image'}",
   "provenance": "${productData.provenance || 'Unknown'}",
   "images": ["${productData.images?.[0] || 'item-image-1.jpg'}", "${productData.images?.[1] || 'item-image-2.jpg'}"]
 }
 
 TASKS:
-1) Create an **SEO-optimized auction TITLE** that includes key descriptors and condition. Keep ≤ 80 characters.
-2) Create a **compelling auction DESCRIPTION** in **clean Markdown** with these sections:
-   - **Hook** (1-2 sentences focusing on rarity, condition, or unique appeal)
+1) Create an **SEO-optimized auction TITLE** (≤ 80 characters). Be creative and varied: avoid overusing "Uncommon" or "Rare". Use appetizing alternatives such as "Distinctive", "Standout", "Collector-grade", "Notable", "One of a kind", "Exceptional", "Sought-after", or specific descriptors that fit the item.
+2) Create a **compelling auction DESCRIPTION** in **clean Markdown**. Do NOT use a "Hook" heading. Start with a strong opening paragraph (1-2 sentences that draw the buyer in)—vary the phrasing (avoid always starting with "Discover this..."). Then use these sections:
    - **Item Details** (age, condition, materials, dimensions if known)
    - **Why This Item is Special** (3-4 bullet points highlighting unique features)
    - **Condition Report** (honest assessment of wear, damage, or restoration)
    - **Provenance** (history, previous owners, or significance if known)
-   - **Auction Terms** (bidding rules, reserve price, payment terms)
    - **Shipping & Handling** (packaging, insurance, delivery timeline)
+   Do NOT include Auction Terms, bidding rules, reserve price, or payment terms in the description.
 3) Generate **TAGS** (10-15, lowercase, comma-free strings) including era, style, condition, and collectible terms.
 4) Provide **Meta title** (≤ 60 chars) and **Meta description** (≤ 155 chars) optimized for auction platforms.
 5) Provide a **URL slug** (kebab-case).
