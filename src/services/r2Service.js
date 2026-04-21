@@ -85,5 +85,3 @@ module.exports = {
   uploadBufferToR2,
   getPresignedUploadUrl
 };
-
-

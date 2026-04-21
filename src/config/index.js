@@ -4,7 +4,7 @@ require('dotenv').config({ path: ['.env.local', '.env'] });
 const config = {
   // Server Configuration
   server: {
-    port: process.env.PORT || 3000,
+    port: parseInt(process.env.PORT, 10) || 3000,
     env: process.env.NODE_ENV || 'development',
     timeout: 180000 // 3 minutes
   },
@@ -13,6 +13,8 @@ const config = {
   openai: {
     apiKey: process.env.OPENAI_API_KEY,
     model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+    /** Used when aiModel is "auto": retry after weak/error response from gpt-4o-mini */
+    autoUpgradeModel: process.env.OPENAI_AUTO_UPGRADE_MODEL || 'gpt-5-mini',
     maxTokens: parseInt(process.env.OPENAI_MAX_TOKENS) || 2500,
     temperature: parseFloat(process.env.OPENAI_TEMPERATURE) || 0.7,
     timeout: 120000, // 2 minutes
@@ -22,7 +24,9 @@ const config = {
   // Claude Configuration
   claude: {
     apiKey: process.env.CLAUDE_API_KEY,
-    model: process.env.CLAUDE_MODEL || 'claude-3-5-haiku-20241022', // Correct model name from docs
+    model: process.env.CLAUDE_MODEL || 'claude-3-5-haiku-20241022',
+    /** Used when aiModel is "auto": retry after weak/error response from Haiku (primary model) */
+    autoUpgradeModel: process.env.CLAUDE_AUTO_UPGRADE_MODEL || 'claude-3-5-sonnet-20241022',
     maxTokens: parseInt(process.env.CLAUDE_MAX_TOKENS) || 2000,
     timeout: 120000, // 2 minutes
     maxRetries: 3

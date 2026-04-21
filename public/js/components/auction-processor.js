@@ -135,9 +135,47 @@ Reserve Price: ${document.getElementById('reservePriceContent')?.textContent || 
 Buy Now Price: ${document.getElementById('buyNowPriceContent')?.textContent || 'N/A'}`;
     }
 
+    /**
+     * Platform-specific audience and format constraints (best-practice style).
+     * Values: ebay | hibid | facebook
+     */
+    static getListingPlatformGuide (platform = 'ebay') {
+        const p = String(platform || 'ebay').toLowerCase();
+        if (p === 'facebook') {
+            return `LISTING DESTINATION — FACEBOOK MARKETPLACE (mobile-first, low patience):
+- Assume most buyers skim on a phone: **very short paragraphs**, **bold key facts**, and **3–6 tight bullets** for the core value; avoid long walls of text.
+- **Title**: punchy, concrete, under ~65 characters if possible; lead with what it is + differentiator (era, maker, condition grade)—no clickbait or ALL CAPS.
+- **Description**: conversational but professional; front-load condition, size/dimensions, and what is included in the first screen; optional **at most 1 emoji** only if it genuinely aids scanability (otherwise none).
+- **Tone**: local, trustworthy, quick to read; no auction-house boilerplate, no bidding rules, no legal/policy blocks.
+- **Historic / comps**: keep brief (1–3 short sentences or a tiny bullet list)—Facebook buyers rarely read deep market essays.
+- **Tags / keywords**: favor how people actually search on Marketplace (object type, brand, era, material, use case).`;
+        }
+        if (p === 'hibid') {
+            return `LISTING DESTINATION — HIBID (timed online auction catalog):
+- Write for **auction bidders** comparing lots: clear **identity**, **condition grading**, and **why this lot merits attention** vs similar catalog entries.
+- **Title**: catalog-style clarity (object + standout detail + era/material when known); avoid vague hype; stay within a practical catalog line length (~80 characters max when possible).
+- **Description**: structured and scannable: short opening line, then **Item details**, **Condition**, **Measurements / marks**, **Provenance** (if any)—each as short blocks or bullets so bidders can decide fast.
+- **Tone**: confident, factual, auction-professional; emphasize authenticity signals and honest flaws (builds trust on competitive platforms).
+- **Historic / comps**: include **3–5 comparable timed-auction or online-auction results** when plausible (platform, rough date window, price band)—keep each comparable to one line.
+- **Tags**: include category, era, style, maker hints, and condition vocabulary bidders filter on.`;
+        }
+        return `LISTING DESTINATION — EBAY (search + item specifics mindset):
+- Optimize for **search visibility** and **buyer confidence**: specific nouns in the title (brand, model, era, material, quantity), avoid spammy keyword stuffing.
+- **Title**: aim ≤ **80 characters**; front-load the strongest identifiers; match how collectors phrase eBay searches.
+- **Description**: allow **richer detail** than social listings: clear sections, honest condition narrative, measurements, what's included, and care/handling—still scannable with headings/bullets.
+- **Tone**: trustworthy seller voice; enthusiastic but not breathless; cite observable facts from the images.
+- **Historic / comps**: **3–5 comparable sold / active examples** when plausible (channel + rough date + price band); note outliers briefly.
+- **Tags / SEO**: strong noun phrases collectors use; include era, style, material, and use-case tags where relevant.`;
+    }
+
     // Build AI prompt for auction listings
     buildAIPrompt(productData = {}) {
+        const platform = (productData.platform || 'ebay').toLowerCase();
+        const platformGuide = AuctionProcessor.getListingPlatformGuide(platform);
+
         return `You are an expert auction specialist and vintage item appraiser. Create compelling auction listings that maximize bidding interest and final sale prices.
+
+${platformGuide}
 
 INPUT (JSON):
 {

@@ -35,40 +35,68 @@ class ClaudeService {
       Logger.debug(`Custom prompt provided: ${!!prompt}`);
       Logger.debug(`Prompt preview: ${finalPrompt.substring(0, 100)}...`);
 
-      // Determine which model to use based on selection
-      let targetModel = 'claude-3-5-haiku-20241022'; // Default Claude model
-      if (selectedModel === 'claude-3-5-haiku') {
-        targetModel = 'claude-3-5-haiku-20241022';
-      } else if (selectedModel === 'auto') {
-        // Auto mode: use Claude for health, but this service is only called for health
-        targetModel = 'claude-3-5-haiku-20241022';
-      }
+      const primaryModel = config.claude.model;
+      const upgradeModel = config.claude.autoUpgradeModel;
 
-      Logger.debug(`Selected Claude model: ${targetModel} (user choice: ${selectedModel})`);
+      Logger.debug(`Claude primary: ${primaryModel}, upgrade: ${upgradeModel} (user choice: ${selectedModel})`);
 
-      // Convert images to Claude format
       const claudeImages = await this.convertImagesToClaudeFormat(images);
       Logger.debug(`Converted ${claudeImages.length} images to Claude format`);
 
-      const completion = await this.client.messages.create({
-        model: targetModel,
-        max_tokens: config.claude.maxTokens,
-        messages: [
-          {
-            role: 'user',
-            content: [
-              { type: 'text', text: finalPrompt },
-              ...claudeImages
-            ]
-          }
-        ]
-      });
+      const runModel = async (model) => this.generateWithClaudeModel(model, finalPrompt, claudeImages);
+
+      let completion;
+      let modelUsed;
+
+      if (selectedModel === 'claude-3-5-haiku') {
+        modelUsed = primaryModel;
+        Logger.ai('Claude', `Using ${primaryModel} (explicit Haiku)`);
+        completion = await runModel(primaryModel);
+        const text = completion.content[0].text;
+        if (this.isGenericResponse(text)) {
+          throw new Error('Claude returned insufficient listing content');
+        }
+      } else if (selectedModel === 'claude-3-5-sonnet') {
+        modelUsed = upgradeModel;
+        Logger.ai('Claude', `Using ${upgradeModel} (explicit Sonnet)`);
+        completion = await runModel(upgradeModel);
+        const textSonnet = completion.content[0].text;
+        if (this.isGenericResponse(textSonnet)) {
+          throw new Error('Claude returned insufficient listing content');
+        }
+      } else {
+        // auto: Haiku first → Sonnet if Haiku errors or returns a weak/generic reply
+        modelUsed = primaryModel;
+        try {
+          Logger.ai('Claude', `Attempting with ${primaryModel}...`);
+          completion = await runModel(primaryModel);
+        } catch (err) {
+          console.error(`[Claude] ${primaryModel} request failed:`, err.message);
+          console.log(`[Claude] Falling back to ${upgradeModel}...`);
+          completion = await runModel(upgradeModel);
+          modelUsed = upgradeModel;
+        }
+
+        let text = completion.content[0].text;
+        console.log(`[Claude] ${modelUsed} response length: ${text.length}`);
+
+        if (this.isGenericResponse(text) && modelUsed === primaryModel) {
+          console.log(`[Claude] ${primaryModel} produced generic response, upgrading to ${upgradeModel}...`);
+          completion = await runModel(upgradeModel);
+          modelUsed = upgradeModel;
+          text = completion.content[0].text;
+          console.log(`[Claude] ${upgradeModel} response length: ${text.length}`);
+        }
+
+        if (this.isGenericResponse(text)) {
+          throw new Error('Claude Haiku and Sonnet both returned insufficient listing content');
+        }
+      }
 
       const response = completion.content[0].text;
       Logger.debug(`Response length: ${response.length} characters`);
       Logger.debug(`Response preview: ${response.substring(0, 200)}...`);
 
-      // Parse the response using the same parser as OpenAI
       const sections = this.parseResponse(response, businessType);
       Logger.debug('Parsed sections:', {
         title: sections.title,
@@ -82,12 +110,71 @@ class ClaudeService {
         data: sections,
         usage: completion.usage,
         requestId: this.generateRequestId(),
-        modelUsed: config.claude.model
+        modelUsed
       };
     } catch (error) {
       console.error('[Claude] Error:', error.message);
       throw this.handleClaudeError(error);
     }
+  }
+
+  /**
+   * @param {string} model - Anthropic model id
+   */
+  async generateWithClaudeModel (model, finalPrompt, claudeImages) {
+    return await this.client.messages.create({
+      model,
+      max_tokens: config.claude.maxTokens,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: finalPrompt },
+            ...claudeImages
+          ]
+        }
+      ]
+    });
+  }
+
+  /**
+   * Same heuristics as OpenAI path for weak/refusal listings
+   */
+  isGenericResponse (response) {
+    const genericPatterns = [
+      'Premium Product',
+      'Standard Pack',
+      'Discover Reliable Performance',
+      'Elevate your'
+    ];
+
+    const responseLower = response.toLowerCase();
+    const hasGenericPatterns = genericPatterns.some(pattern =>
+      responseLower.includes(pattern.toLowerCase())
+    );
+
+    const refusalPatterns = [
+      'i can\'t assist',
+      'i\'m sorry',
+      'i cannot help',
+      'i\'m not able to',
+      'i can\'t help',
+      'i cannot assist',
+      'i\'m unable to',
+      'i can\'t provide',
+      'i cannot provide'
+    ];
+
+    const hasRefusalPatterns = refusalPatterns.some(pattern =>
+      responseLower.includes(pattern.toLowerCase())
+    );
+
+    const isTooShort = response.length < 500;
+    const hasGenericStructure = response.includes('Brand Product') &&
+      response.includes('Quality Accessories') &&
+      response.includes('Standard Pack');
+
+    return hasGenericPatterns || hasRefusalPatterns || (isTooShort && hasGenericStructure);
   }
 
   /**
@@ -152,7 +239,7 @@ class ClaudeService {
 
       // Get the Content-Type from response headers
       let mediaType = response.headers.get('content-type');
-      
+
       // If Content-Type is not available, try to detect from URL extension
       if (!mediaType || !mediaType.startsWith('image/')) {
         const urlLower = blobUrl.toLowerCase();
@@ -504,11 +591,11 @@ After extracting all information, format it as a health product listing using th
 
           // Stop collecting at certain sections (only if they're standalone section headers, not bullet points)
           // Check if line is a section header (not starting with - or • or other list markers)
-          const isSectionHeader = !trimmedLine.match(/^[-•*]\s?/) && 
+          const isSectionHeader = !trimmedLine.match(/^[-•*]\s?/) &&
                                   trimmedLine.endsWith(':');
-          
+
           if (isSectionHeader && (
-                  trimmedLine.includes('Recommended Usage:') ||
+            trimmedLine.includes('Recommended Usage:') ||
                   trimmedLine.includes('Size:') ||
                   trimmedLine.includes('Price:') ||
                   trimmedLine.includes('Note:') ||

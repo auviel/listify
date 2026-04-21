@@ -35,6 +35,7 @@ module.exports = {
   AI_MODELS: {
     GPT_4O: 'gpt-4o',
     GPT_4O_MINI: 'gpt-4o-mini',
+    GPT_5_MINI: 'gpt-5-mini',
     CLAUDE_3_5_HAIKU: 'claude-3-5-haiku-20241022',
     CLAUDE_3_5_SONNET: 'claude-3-5-sonnet-20241022',
     CLAUDE_3_5_OPUS: 'claude-3-5-opus-20241022'
@@ -101,6 +102,7 @@ module.exports = {
     ],
     OPTIONAL: [
       'CLAUDE_API_KEY',
+      'CLAUDE_AUTO_UPGRADE_MODEL',
       'BLOB_READ_WRITE_TOKEN',
       'PORT',
       'NODE_ENV',

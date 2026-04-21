@@ -153,31 +153,16 @@ class CurrencyService {
    * @param {boolean} loading - Loading state
    */
   updateLoadingState(loading) {
-    const currencySelect = document.getElementById('currencySelect');
-    const rateStatus = document.getElementById('rateStatus');
-    const rateIcon = document.getElementById('rateIcon');
-    
-    if (currencySelect) {
+    const trigger = document.getElementById('currencySelectTrigger');
+    if (trigger) {
       if (loading) {
-        currencySelect.style.opacity = '0.6';
-        currencySelect.style.cursor = 'wait';
+        trigger.style.opacity = '0.65';
+        trigger.style.cursor = 'wait';
+        trigger.disabled = true;
       } else {
-        currencySelect.style.opacity = '1';
-        currencySelect.style.cursor = 'pointer';
-      }
-    }
-    
-    if (rateStatus && rateIcon) {
-      rateStatus.className = 'rate-status';
-      if (loading) {
-        rateStatus.classList.add('loading');
-        rateIcon.className = 'fas fa-sync-alt';
-      } else if (this.ratesLoaded) {
-        rateStatus.classList.add('success');
-        rateIcon.className = 'fas fa-check';
-      } else {
-        rateStatus.classList.add('error');
-        rateIcon.className = 'fas fa-exclamation-triangle';
+        trigger.style.opacity = '1';
+        trigger.style.cursor = 'pointer';
+        trigger.disabled = false;
       }
     }
   }

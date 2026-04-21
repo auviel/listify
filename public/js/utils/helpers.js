@@ -165,13 +165,19 @@ class Helpers {
   static showToast(message, type = 'info', duration = 3000) {
     const toast = document.getElementById('toast');
     if (!toast) return;
-    
+
+    if (toast._hideTimer) {
+      clearTimeout(toast._hideTimer);
+      toast._hideTimer = null;
+    }
+
     toast.textContent = message;
     toast.className = `toast ${type}`;
     toast.classList.add('show');
-    
-    setTimeout(() => {
+
+    toast._hideTimer = setTimeout(() => {
       toast.classList.remove('show');
+      toast._hideTimer = null;
     }, duration);
   }
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -21,7 +21,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Listify by Auviel">
     <link rel="stylesheet" href="styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/iconoir-icons/iconoir@main/css/iconoir.css">
     <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
     <!-- Services -->
@@ -43,17 +45,22 @@
         <header class="header">
             <div class="header-content">
                 <div class="logo">
-                    <img src="images/logo.png" alt="Listify by Auviel Logo" class="logo-img">
-                   
+                    <a href="/" class="logo-home" aria-label="Listify home">
+                        <span class="logo-wordmark">Listify <span class="logo-meta">by Auviel</span></span>
+                    </a>
                 </div>
                 <div class="header-controls">
                     <div class="currency-selector">
-                        <select id="currencySelect" class="currency-dropdown">
-                            <option value="CAD">CAD $</option>
-                            <option value="NGN">NGN ₦</option>
-                        </select>
-                        <div class="rate-status" id="rateStatus" title="Double-click to refresh rates">
-                            <i class="iconoir-check" id="rateIcon"></i>
+                        <input type="hidden" id="currencyValue" name="currency" value="CAD">
+                        <div class="model-select currency-select" id="currencySelectRoot">
+                            <button type="button" class="model-select-trigger" id="currencySelectTrigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="currencySelectList" title="Double-click to refresh exchange rates">
+                                <span class="model-select-label" id="currencySelectLabel">CAD $</span>
+                                <i class="iconoir-nav-arrow-down model-select-chevron" aria-hidden="true"></i>
+                            </button>
+                            <ul class="model-select-list" id="currencySelectList" role="listbox" hidden>
+                                <li role="option" tabindex="-1" class="model-select-option" data-value="CAD" aria-selected="true">CAD $</li>
+                                <li role="option" tabindex="-1" class="model-select-option" data-value="NGN" aria-selected="false">NGN ₦</li>
+                            </ul>
                         </div>
                     </div>
                     <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
@@ -68,7 +75,7 @@
         <main class="main-content">
             <!-- Tab Navigation -->
             <div class="nav-section">
-                <div class="tab-navigation">
+                <div class="tab-navigation tab-navigation-desktop">
                     <button class="tab-btn active" data-tab="auction" onclick="switchTab('auction')">
                         <i class="iconoir-hammer"></i>
                         Auction
@@ -85,6 +92,41 @@
                         <i class="iconoir-car"></i>
                         Autos
                     </button>
+                </div>
+                <div class="tab-select-mobile" id="tabSelectMobile">
+                    <button type="button" class="tab-select-mobile-trigger" id="tabSelectMobileTrigger" aria-haspopup="listbox" aria-expanded="false">
+                        <span class="tab-select-mobile-label">
+                            <i class="iconoir-hammer" id="tabSelectMobileIcon" aria-hidden="true"></i>
+                            <span id="tabSelectMobileText">Auction</span>
+                        </span>
+                        <i class="iconoir-nav-arrow-down tab-select-mobile-chevron" aria-hidden="true"></i>
+                    </button>
+                    <ul class="tab-select-mobile-list" id="tabSelectMobileList" role="listbox" hidden>
+                        <li role="presentation">
+                            <button type="button" role="option" class="tab-select-mobile-option" data-tab="auction" aria-selected="true">
+                                <i class="iconoir-hammer" aria-hidden="true"></i>
+                                <span>Auction</span>
+                            </button>
+                        </li>
+                        <li role="presentation">
+                            <button type="button" role="option" class="tab-select-mobile-option" data-tab="ecommerce" disabled>
+                                <i class="iconoir-shop-window" aria-hidden="true"></i>
+                                <span>Ecommerce</span>
+                            </button>
+                        </li>
+                        <li role="presentation">
+                            <button type="button" role="option" class="tab-select-mobile-option" data-tab="health" aria-selected="false">
+                                <i class="iconoir-pharmacy-cross-tag" aria-hidden="true"></i>
+                                <span>Health</span>
+                            </button>
+                        </li>
+                        <li role="presentation">
+                            <button type="button" role="option" class="tab-select-mobile-option" data-tab="autos" disabled>
+                                <i class="iconoir-car" aria-hidden="true"></i>
+                                <span>Autos</span>
+                            </button>
+                        </li>
+                    </ul>
                 </div>
             </div>
 
@@ -103,7 +145,13 @@
                             <i class="iconoir-media-image-list"></i>
                             Uploaded Images
                         </h3>
-                        <div class="image-preview" id="imagePreview"></div>
+                        <div class="image-preview-row">
+                            <div class="image-preview" id="imagePreview"></div>
+                            <button type="button" id="addMoreImagesBtn" class="add-more-images-btn" aria-label="Add more images" style="display: none;">
+                                <i class="iconoir-plus" aria-hidden="true"></i>
+                                <span>Add</span>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Upload Area -->
@@ -122,15 +170,18 @@
                         </div>
                     </div>
 
-                    <!-- Additional Notes Section -->
-                    <div class="additional-notes-section" id="additionalNotesSection" style="display: none;">
+                    <!-- Additional Notes Section (body collapsed by default) -->
+                    <div class="additional-notes-section is-notes-collapsed" id="additionalNotesSection" style="display: none;">
                         <div class="notes-header">
-                            <h3>
-                                <i class="iconoir-edit-pencil"></i>
-                                Additional Notes
-                            </h3>
+                            <button type="button" class="notes-header-toggle" id="notesSectionToggle" aria-expanded="false" aria-controls="notesCollapsiblePanel" onclick="toggleAdditionalNotes()">
+                                <span class="notes-header-leading">
+                                    <i class="iconoir-edit-pencil" aria-hidden="true"></i>
+                                    <span class="notes-header-label">Additional Notes</span>
+                                </span>
+                                <i class="iconoir-nav-arrow-down notes-toggle-icon" aria-hidden="true"></i>
+                            </button>
                         </div>
-                        <div class="notes-content">
+                        <div class="notes-content" id="notesCollapsiblePanel">
                             <textarea 
                                 id="additionalNotes" 
                                 class="notes-textarea" 
@@ -153,12 +204,45 @@
                             </h3>
                         </div>
                         <div class="model-content">
-                            <select id="aiModelSelect" class="model-dropdown">
-                                <option value="auto">Auto (Recommended)</option>
-                                <option value="gpt-4o-mini">GPT-4o-mini</option>
-                                <option value="gpt-4o">GPT-4o</option>
-                                <option value="claude-3-5-haiku" id="claudeOption" style="display: none;">Claude 3.5 Haiku</option>
-                            </select>
+                            <input type="hidden" id="aiModelValue" name="aiModel" value="auto">
+                            <div class="model-select" id="aiModelSelectRoot">
+                                <button type="button" class="model-select-trigger" id="aiModelSelectTrigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="aiModelSelectList">
+                                    <span class="model-select-label" id="aiModelSelectLabel">Auto (Recommended)</span>
+                                    <i class="iconoir-nav-arrow-down model-select-chevron" aria-hidden="true"></i>
+                                </button>
+                                <ul class="model-select-list" id="aiModelSelectList" role="listbox" aria-labelledby="aiModelSelectTrigger" hidden>
+                                    <li role="option" tabindex="-1" class="model-select-option model-select-option-active" data-value="auto" data-openai-option="true" aria-selected="true">Auto (Recommended)</li>
+                                    <li role="option" tabindex="-1" class="model-select-option" data-value="gpt-4o-mini" data-openai-option="true" aria-selected="false">GPT-4o-mini</li>
+                                    <li role="option" tabindex="-1" class="model-select-option" data-value="gpt-5-mini" data-openai-option="true" aria-selected="false">GPT-5 mini</li>
+                                    <li role="option" tabindex="-1" class="model-select-option model-select-option-claude" data-value="claude-3-5-haiku" data-claude-option="true" aria-selected="false">Claude 3.5 Haiku</li>
+                                    <li role="option" tabindex="-1" class="model-select-option model-select-option-claude" data-value="claude-3-5-sonnet" data-claude-option="true" aria-selected="false">Claude 3.5 Sonnet</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Auction listing platform (auction tab only, when images uploaded) -->
+                    <div class="model-selector-section auction-platform-section" id="auctionPlatformSection" style="display: none;">
+                        <div class="model-header">
+                            <h3>
+                                <i class="iconoir-shop"></i>
+                                Listing platform
+                            </h3>
+                            <p class="auction-platform-hint">Shapes title and description for where you will post (length, tone, scanability).</p>
+                        </div>
+                        <div class="model-content">
+                            <input type="hidden" id="auctionPlatformValue" name="auctionPlatform" value="ebay">
+                            <div class="model-select" id="auctionPlatformSelectRoot">
+                                <button type="button" class="model-select-trigger" id="auctionPlatformSelectTrigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="auctionPlatformSelectList">
+                                    <span class="model-select-label" id="auctionPlatformSelectLabel">eBay</span>
+                                    <i class="iconoir-nav-arrow-down model-select-chevron" aria-hidden="true"></i>
+                                </button>
+                                <ul class="model-select-list" id="auctionPlatformSelectList" role="listbox" aria-labelledby="auctionPlatformSelectTrigger" hidden>
+                                    <li role="option" tabindex="-1" class="model-select-option model-select-option-active" data-value="ebay" aria-selected="true">eBay</li>
+                                    <li role="option" tabindex="-1" class="model-select-option" data-value="hibid" aria-selected="false">HiBid</li>
+                                    <li role="option" tabindex="-1" class="model-select-option" data-value="facebook" aria-selected="false">Facebook Marketplace</li>
+                                </ul>
+                            </div>
                         </div>
                     </div>
 
@@ -208,9 +292,9 @@
                         <!-- Title Section -->
                         <div class="result-group">
                             <h3><i class="iconoir-text"></i> Title</h3>
-                            <div class="copy-container">
-                                <div class="content-box" id="titleContent"></div>
-                                <button class="copy-btn" onclick="copyToClipboard('titleContent', 'title')">
+                            <div class="copy-container copy-container--title">
+                                <div class="content-box content-box--compact" id="titleContent"></div>
+                                <button type="button" class="copy-btn copy-btn--title" onclick="copyToClipboard('titleContent', 'title')" aria-label="Copy title">
                                     <i class="iconoir-copy"></i>
                                 </button>
                             </div>
@@ -255,20 +339,6 @@
                                     <div class="price-label">Wholesale Price</div>
                                     <div class="price-description">Bulk purchase pricing</div>
                                 </div>
-                            </div>
-                        </div>
-
-                        <!-- Historic Sales Data Section -->
-                        <div class="result-group">
-                            <h3 class="collapsible-header" onclick="toggleHistoricData()">
-                                <i class="iconoir-graph-up"></i> Historic Sales Data
-                                <i class="iconoir-nav-arrow-down toggle-icon" id="historicDataToggle"></i>
-                            </h3>
-                            <div class="copy-container collapsible-content" id="historicDataContent" style="display: none;">
-                                <div class="content-box historic-data-box" id="historicSalesDataContent"></div>
-                                <!-- <button class="copy-btn" onclick="copyToClipboard('historicSalesDataContent', 'historicSalesData')">
-                                    <i class="iconoir-copy"></i>
-                                </button> -->
                             </div>
                         </div>
 
@@ -330,6 +400,20 @@
                             </div>
                         </div>
 
+                        <!-- Historic Sales Data Section -->
+                        <div class="result-group">
+                            <h3 class="collapsible-header" onclick="toggleHistoricData()">
+                                <i class="iconoir-graph-up"></i> Historic Sales Data
+                                <i class="iconoir-nav-arrow-down toggle-icon" id="historicDataToggle"></i>
+                            </h3>
+                            <div class="copy-container collapsible-content" id="historicDataContent" style="display: none;">
+                                <div class="content-box historic-data-box" id="historicSalesDataContent"></div>
+                                <!-- <button class="copy-btn" onclick="copyToClipboard('historicSalesDataContent', 'historicSalesData')">
+                                    <i class="iconoir-copy"></i>
+                                </button> -->
+                            </div>
+                        </div>
+
                         <!-- Footer Actions -->
                         <div class="results-footer">
                             <div class="footer-info">
@@ -355,7 +439,7 @@
         <!-- Footer -->
         <footer class="footer">
             <div class="footer-content">
-                <p>&copy; 2025 Listify by Auviel v2.3.2</p>
+                <p>&copy; 2026 Listify by Auviel v2.3.2</p>
             </div>
         </footer>
     </div>
@@ -375,7 +459,7 @@
     </div>
 
     <!-- Toast Notification -->
-    <div class="toast" id="toast"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite" aria-relevant="additions text"></div>
 
     <script src="script.js"></script>
 </body>

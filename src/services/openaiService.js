@@ -45,13 +45,17 @@ class OpenAIService {
       Logger.debug(`Using prompt length: ${finalPrompt.length} characters`);
 
       // Determine which model to use based on selection
-      let targetModel = 'gpt-4o-mini'; // Default
-      if (selectedModel === 'gpt-4o') {
-        targetModel = 'gpt-4o';
+      let targetModel = CONSTANTS.AI_MODELS.GPT_4O_MINI;
+      if (selectedModel === 'gpt-5-mini') {
+        targetModel = CONSTANTS.AI_MODELS.GPT_5_MINI;
+      } else if (selectedModel === 'gpt-4o-mini') {
+        targetModel = CONSTANTS.AI_MODELS.GPT_4O_MINI;
       } else if (selectedModel === 'auto') {
-        // Auto mode: use GPT-4o-mini first, only try GPT-4o if GPT-4o-mini fails
-        targetModel = 'gpt-4o-mini';
+        // Auto: GPT-4o-mini first; step up to autoUpgradeModel (default gpt-5-mini) if weak or errors
+        targetModel = CONSTANTS.AI_MODELS.GPT_4O_MINI;
       }
+
+      const upgradeModel = config.openai.autoUpgradeModel;
 
       Logger.debug(`Selected model: ${targetModel} (user choice: ${selectedModel})`);
 
@@ -69,25 +73,24 @@ class OpenAIService {
         const isGenericResponse = this.isGenericResponse(response);
 
         if (isGenericResponse) {
-          // Only try GPT-4o if user selected auto mode and we started with GPT-4o-mini
+          // Auto: upgrade from gpt-4o-mini to stronger mini-tier model
           if (selectedModel === 'auto' && targetModel === 'gpt-4o-mini') {
-            console.log('[OpenAI] GPT-4o-mini produced generic response, upgrading to GPT-4o...');
+            console.log(`[OpenAI] GPT-4o-mini produced generic response, upgrading to ${upgradeModel}...`);
             try {
-              completion = await this.generateWithModel('gpt-4o', finalPrompt, images);
-              modelUsed = 'gpt-4o';
+              completion = await this.generateWithModel(upgradeModel, finalPrompt, images);
+              modelUsed = upgradeModel;
 
-              // Check if GPT-4o also produced a poor response
-              const gpt4oResponse = completion.choices[0].message.content;
-              console.log(`[OpenAI] GPT-4o response: ${gpt4oResponse}`);
-              const isGpt4oGeneric = this.isGenericResponse(gpt4oResponse);
+              const upgradeResponse = completion.choices[0].message.content;
+              console.log(`[OpenAI] ${upgradeModel} response: ${upgradeResponse}`);
+              const isUpgradeGeneric = this.isGenericResponse(upgradeResponse);
 
-              if (isGpt4oGeneric) {
+              if (isUpgradeGeneric) {
                 console.log('[OpenAI] Both models produced poor responses, using fallback content...');
                 completion = this.generateFallbackResponse(images, businessType, originalFiles);
                 modelUsed = 'fallback';
               }
-            } catch (gpt4oError) {
-              console.log('[OpenAI] GPT-4o failed or refused, using fallback content...');
+            } catch (upgradeError) {
+              console.log(`[OpenAI] ${upgradeModel} failed or refused, using fallback content...`);
               completion = this.generateFallbackResponse(images, businessType, originalFiles);
               modelUsed = 'fallback';
             }
@@ -110,14 +113,14 @@ class OpenAIService {
           responseError: error.response?.data || error.response?.error || null
         });
 
-        // Only try GPT-4o if user selected auto mode and we started with GPT-4o-mini
+        // Auto: retry with upgrade model after gpt-4o-mini error
         if (selectedModel === 'auto' && targetModel === 'gpt-4o-mini') {
-          console.log('[OpenAI] GPT-4o-mini failed, falling back to GPT-4o...');
+          console.log(`[OpenAI] GPT-4o-mini failed, falling back to ${upgradeModel}...`);
           try {
-            completion = await this.generateWithModel('gpt-4o', finalPrompt, images);
-            modelUsed = 'gpt-4o';
-          } catch (gpt4oError) {
-            console.log('[OpenAI] GPT-4o also failed, using fallback content...');
+            completion = await this.generateWithModel(upgradeModel, finalPrompt, images);
+            modelUsed = upgradeModel;
+          } catch (upgradeError) {
+            console.log(`[OpenAI] ${upgradeModel} also failed, using fallback content...`);
             completion = this.generateFallbackResponse(images, businessType, originalFiles);
             modelUsed = 'fallback';
           }

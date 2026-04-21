@@ -5,6 +5,12 @@ let progressInterval = null;
 let currentTab = localStorage.getItem('selectedTab') || 'auction';
 let currentCurrency = localStorage.getItem('selectedCurrency') || 'CAD';
 
+const AUCTION_PLATFORM_IDS = ['ebay', 'hibid', 'facebook'];
+let currentAuctionPlatform = (() => {
+  const saved = localStorage.getItem('selectedAuctionPlatform');
+  return AUCTION_PLATFORM_IDS.includes(saved) ? saved : 'ebay';
+})();
+
 // Services
 let apiService;
 let currencyService;
@@ -66,6 +72,12 @@ function checkValidContent (data, businessType) {
   return hasAnyContent;
 }
 
+/** Collapse stacked <br> so preview spacing stays even (model output often has many breaks). */
+function collapsePreviewLineBreaks (html) {
+  if (!html || typeof html !== 'string') return '';
+  return html.replace(/(?:\s*<br\s*\/?>\s*){2,}/gi, '<br>');
+}
+
 // Utility function to convert markdown to HTML
 function convertMarkdownToHTML (text) {
   if (!text) return '';
@@ -105,9 +117,8 @@ function convertMarkdownToHTML (text) {
     html = html.replace(/<li[^>]*>(\s*<br>\s*)*/g, '<li>');
     html = html.replace(/(\s*<br>\s*)*<\/li>/g, '</li>');
 
-    // Clean up other <br> tags
-    html = html.replace(/\s*<br>\s*/g, '<br>');
-    html = html.replace(/<br>\s*<br>/g, '<br><br>');
+    // Normalize <br> spacing (do not re-introduce double breaks)
+    html = html.replace(/\s*<br\s*\/?>\s*/gi, '<br>');
 
     // Step 5: Remove empty paragraphs and clean up structure
     html = html.replace(/<p>\s*<\/p>/g, '');
@@ -183,7 +194,7 @@ function convertMarkdownToHTML (text) {
 
     html = processedLines.join('\n');
 
-    return html;
+    return collapsePreviewLineBreaks(stripListInteriorLineBreaks(html));
   }
 
   // Convert markdown to HTML for plain text
@@ -196,55 +207,93 @@ function convertMarkdownToHTML (text) {
   // Convert bold text
   html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
 
-  // Convert bullet points to HTML lists
+  // Convert bullet points to HTML lists (one contiguous <ul>…</ul> per list — no \n between <li>s)
   const lines = html.split('\n');
   const processedLines = [];
   let inList = false;
   let listItems = [];
 
+  const flushList = () => {
+    if (!inList) return;
+    if (listItems.length > 0) {
+      processedLines.push(
+        '<ul>' +
+          listItems.map((item) => `<li>${item}</li>`).join('') +
+          '</ul>'
+      );
+    }
+    inList = false;
+    listItems = [];
+  };
+
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+    const trimmed = line.trim();
 
-    // Check if this line is a bullet point
+    if (trimmed === '') {
+      if (!inList) {
+        processedLines.push('');
+      } else {
+        let j = i + 1;
+        while (j < lines.length && lines[j].trim() === '') {
+          j++;
+        }
+        if (j < lines.length && /^[-*] /.test(lines[j])) {
+          continue;
+        }
+        flushList();
+        processedLines.push('');
+      }
+      continue;
+    }
+
     if (line.match(/^[-*] /)) {
       if (!inList) {
         inList = true;
         listItems = [];
       }
-      // Remove the bullet and add to list items
       const listItem = line.replace(/^[-*] /, '').trim();
       listItems.push(listItem);
     } else {
-      // If we were in a list, close it
-      if (inList) {
-        processedLines.push('<ul>');
-        listItems.forEach((item) => {
-          processedLines.push(`<li>${item}</li>`);
-        });
-        processedLines.push('</ul>');
-        inList = false;
-        listItems = [];
-      }
+      flushList();
       processedLines.push(line);
     }
   }
 
-  // Close any remaining list
-  if (inList) {
-    processedLines.push('<ul>');
-    listItems.forEach((item) => {
-      processedLines.push(`<li>${item}</li>`);
-    });
-    processedLines.push('</ul>');
-  }
+  flushList();
 
   html = processedLines.join('\n');
 
-  // Convert line breaks
-  html = html.replace(/\n\n/g, '<br><br>');
+  // One visual break per paragraph run (double <br> looked like random huge gaps)
+  html = html.replace(/\n{2,}/g, '<br>');
   html = html.replace(/\n/g, '<br>');
 
-  return html;
+  return collapsePreviewLineBreaks(stripListInteriorLineBreaks(html));
+}
+
+/** Remove <br> accidentally placed inside/around list tags (e.g. pasted HTML). */
+function stripListInteriorLineBreaks (html) {
+  if (!html || typeof html !== 'string') return html;
+  return html
+    .replace(/(?:<br\s*\/?>\s*)+(?=<li\b)/gi, '')
+    .replace(/(?:<\/li>\s*)(?:<br\s*\/?>\s*)+/gi, '</li>')
+    .replace(/(?:<ul\b[^>]*>)\s*(?:<br\s*\/?>\s*)+/gi, '<ul>')
+    .replace(/(?:<ol\b[^>]*>)\s*(?:<br\s*\/?>\s*)+/gi, '<ol>')
+    .replace(/(?:<br\s*\/?>\s*)+(?=<\/(?:ul|ol)>)/gi, '')
+    .replace(/<\/ul>\s*(?:<br\s*\/?>\s*)+(?=<ul\b)/gi, '</ul>')
+    .replace(/<\/ol>\s*(?:<br\s*\/?>\s*)+(?=<ol\b)/gi, '</ol>');
+}
+
+/** Plain clipboard text from preview: strip markdown markers users should not paste. */
+function stripMarkdownToPlainText (text) {
+  if (!text) return '';
+  let t = String(text);
+  t = t.replace(/\*\*([\s\S]*?)\*\*/g, '$1');
+  t = t.replace(/\*([^*\n]+)\*/g, '$1');
+  t = t.replace(/^#{1,6}\s+/gm, '');
+  t = t.replace(/`{3}[\s\S]*?`{3}/g, '');
+  t = t.replace(/`([^`]+)`/g, '$1');
+  return t.replace(/\r\n/g, '\n').trim();
 }
 
 // DOM elements
@@ -255,6 +304,339 @@ const generateBtn = document.getElementById('generateBtn');
 const resultsSection = document.getElementById('resultsSection');
 const loadingState = document.getElementById('loadingState');
 const resultsContent = document.getElementById('resultsContent');
+
+const AI_MODEL_LABELS = {
+  auto: 'Auto (Recommended)',
+  'gpt-4o-mini': 'GPT-4o-mini',
+  'gpt-5-mini': 'GPT-5 mini',
+  'claude-3-5-haiku': 'Claude 3.5 Haiku',
+  'claude-3-5-sonnet': 'Claude 3.5 Sonnet'
+};
+
+const TAB_MOBILE_ICONS = {
+  auction: 'iconoir-hammer',
+  ecommerce: 'iconoir-shop-window',
+  health: 'iconoir-pharmacy-cross-tag',
+  autos: 'iconoir-car'
+};
+
+const TAB_MOBILE_LABELS = {
+  auction: 'Auction',
+  ecommerce: 'Ecommerce',
+  health: 'Health',
+  autos: 'Autos'
+};
+
+const CURRENCY_LABELS = {
+  CAD: 'CAD $',
+  NGN: 'NGN ₦'
+};
+
+const AUCTION_PLATFORM_LABELS = {
+  ebay: 'eBay',
+  hibid: 'HiBid',
+  facebook: 'Facebook Marketplace'
+};
+
+function getCurrencyValue () {
+  const el = document.getElementById('currencyValue');
+  return el ? el.value : currentCurrency;
+}
+
+function setCurrencyValue (value, { closeList = true } = {}) {
+  if (value !== 'CAD' && value !== 'NGN') return;
+  const hidden = document.getElementById('currencyValue');
+  const label = document.getElementById('currencySelectLabel');
+  const list = document.getElementById('currencySelectList');
+  const trigger = document.getElementById('currencySelectTrigger');
+  if (hidden) hidden.value = value;
+  if (label) label.textContent = CURRENCY_LABELS[value] || value;
+
+  const listEl = document.getElementById('currencySelectList');
+  if (listEl) {
+    listEl.querySelectorAll('.model-select-option').forEach((opt) => {
+      const sel = opt.dataset.value === value;
+      opt.classList.toggle('model-select-option-active', sel);
+      opt.setAttribute('aria-selected', sel ? 'true' : 'false');
+    });
+  }
+  if (closeList && list) {
+    list.hidden = true;
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+  }
+
+  currentCurrency = value;
+  localStorage.setItem('selectedCurrency', currentCurrency);
+  if (currencyService) {
+    currencyService.updateCurrencyDisplay(currentCurrency);
+  }
+}
+
+function closeCurrencyList () {
+  const list = document.getElementById('currencySelectList');
+  const trigger = document.getElementById('currencySelectTrigger');
+  if (list) list.hidden = true;
+  if (trigger) trigger.setAttribute('aria-expanded', 'false');
+}
+
+function getAuctionPlatformValue () {
+  const el = document.getElementById('auctionPlatformValue');
+  return el ? el.value : currentAuctionPlatform;
+}
+
+function setAuctionPlatformValue (value, { closeList = true } = {}) {
+  if (!AUCTION_PLATFORM_IDS.includes(value)) return;
+  const hidden = document.getElementById('auctionPlatformValue');
+  const label = document.getElementById('auctionPlatformSelectLabel');
+  const list = document.getElementById('auctionPlatformSelectList');
+  const trigger = document.getElementById('auctionPlatformSelectTrigger');
+  if (hidden) hidden.value = value;
+  if (label) label.textContent = AUCTION_PLATFORM_LABELS[value] || value;
+
+  const listEl = document.getElementById('auctionPlatformSelectList');
+  if (listEl) {
+    listEl.querySelectorAll('.model-select-option').forEach((opt) => {
+      const sel = opt.dataset.value === value;
+      opt.classList.toggle('model-select-option-active', sel);
+      opt.setAttribute('aria-selected', sel ? 'true' : 'false');
+    });
+  }
+  if (closeList && list) {
+    list.hidden = true;
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+  }
+
+  currentAuctionPlatform = value;
+  localStorage.setItem('selectedAuctionPlatform', value);
+}
+
+function closeAuctionPlatformList () {
+  const list = document.getElementById('auctionPlatformSelectList');
+  const trigger = document.getElementById('auctionPlatformSelectTrigger');
+  if (list) list.hidden = true;
+  if (trigger) trigger.setAttribute('aria-expanded', 'false');
+}
+
+function initAuctionPlatformCustomSelect () {
+  const root = document.getElementById('auctionPlatformSelectRoot');
+  const trigger = document.getElementById('auctionPlatformSelectTrigger');
+  const list = document.getElementById('auctionPlatformSelectList');
+  const hidden = document.getElementById('auctionPlatformValue');
+  if (!root || !trigger || !list || !hidden) return;
+
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const opening = list.hidden;
+    list.hidden = !opening;
+    trigger.setAttribute('aria-expanded', opening ? 'true' : 'false');
+  });
+
+  list.querySelectorAll('.model-select-option').forEach((opt) => {
+    opt.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setAuctionPlatformValue(opt.dataset.value, { closeList: true });
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!root.contains(e.target)) {
+      closeAuctionPlatformList();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeAuctionPlatformList();
+    }
+  });
+
+  setAuctionPlatformValue(currentAuctionPlatform, { closeList: true });
+}
+
+function syncAuctionPlatformSectionVisibility () {
+  const el = document.getElementById('auctionPlatformSection');
+  if (!el) return;
+  const show = currentTab === 'auction' && uploadedImages.length >= 1;
+  el.style.display = show ? 'block' : 'none';
+}
+
+function initCurrencyCustomSelect () {
+  const root = document.getElementById('currencySelectRoot');
+  const trigger = document.getElementById('currencySelectTrigger');
+  const list = document.getElementById('currencySelectList');
+  const hidden = document.getElementById('currencyValue');
+  if (!root || !trigger || !list || !hidden) return;
+
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const opening = list.hidden;
+    list.hidden = !opening;
+    trigger.setAttribute('aria-expanded', opening ? 'true' : 'false');
+  });
+
+  trigger.addEventListener('dblclick', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    closeCurrencyList();
+    refreshRates();
+  });
+
+  list.querySelectorAll('.model-select-option').forEach((opt) => {
+    opt.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setCurrencyValue(opt.dataset.value, { closeList: true });
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!root.contains(e.target)) {
+      closeCurrencyList();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeCurrencyList();
+    }
+  });
+
+  const initial = currentCurrency === 'NGN' ? 'NGN' : 'CAD';
+  setCurrencyValue(initial, { closeList: true });
+}
+
+function getAiModelValue () {
+  const el = document.getElementById('aiModelValue');
+  return el ? el.value : 'auto';
+}
+
+function setAiModelValue (value, { closeList = true } = {}) {
+  const hidden = document.getElementById('aiModelValue');
+  const label = document.getElementById('aiModelSelectLabel');
+  const list = document.getElementById('aiModelSelectList');
+  const trigger = document.getElementById('aiModelSelectTrigger');
+  if (hidden) hidden.value = value;
+  if (label) label.textContent = AI_MODEL_LABELS[value] || value;
+
+  const listEl = document.getElementById('aiModelSelectList');
+  if (listEl) {
+    listEl.querySelectorAll('.model-select-option').forEach((opt) => {
+      const sel = opt.dataset.value === value;
+      opt.classList.toggle('model-select-option-active', sel);
+      opt.setAttribute('aria-selected', sel ? 'true' : 'false');
+    });
+  }
+  if (closeList && list) {
+    list.hidden = true;
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function closeAiModelList () {
+  const list = document.getElementById('aiModelSelectList');
+  const trigger = document.getElementById('aiModelSelectTrigger');
+  if (list) list.hidden = true;
+  if (trigger) trigger.setAttribute('aria-expanded', 'false');
+}
+
+function initAiModelCustomSelect () {
+  const root = document.getElementById('aiModelSelectRoot');
+  const trigger = document.getElementById('aiModelSelectTrigger');
+  const list = document.getElementById('aiModelSelectList');
+  const hidden = document.getElementById('aiModelValue');
+  if (!root || !trigger || !list || !hidden) return;
+
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const opening = list.hidden;
+    list.hidden = !opening;
+    trigger.setAttribute('aria-expanded', opening ? 'true' : 'false');
+  });
+
+  list.querySelectorAll('.model-select-option').forEach((opt) => {
+    opt.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setAiModelValue(opt.dataset.value, { closeList: true });
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!root.contains(e.target)) {
+      closeAiModelList();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeAiModelList();
+    }
+  });
+
+  setAiModelValue(hidden.value || 'auto', { closeList: true });
+  updateModelSelectorForTab();
+}
+
+function closeTabMobileList () {
+  const list = document.getElementById('tabSelectMobileList');
+  const trigger = document.getElementById('tabSelectMobileTrigger');
+  if (list) list.hidden = true;
+  if (trigger) trigger.setAttribute('aria-expanded', 'false');
+}
+
+function syncTabMobileSelectUI () {
+  const icon = document.getElementById('tabSelectMobileIcon');
+  const text = document.getElementById('tabSelectMobileText');
+  if (icon && text) {
+    const ic = TAB_MOBILE_ICONS[currentTab] || TAB_MOBILE_ICONS.auction;
+    icon.className = ic;
+    text.textContent = TAB_MOBILE_LABELS[currentTab] || 'Auction';
+  }
+  const list = document.getElementById('tabSelectMobileList');
+  if (list) {
+    list.querySelectorAll('.tab-select-mobile-option').forEach((opt) => {
+      const sel = opt.dataset.tab === currentTab;
+      opt.classList.toggle('tab-select-mobile-option-active', sel);
+      opt.setAttribute('aria-selected', sel ? 'true' : 'false');
+    });
+  }
+}
+
+function initTabMobileSelect () {
+  const root = document.getElementById('tabSelectMobile');
+  const trigger = document.getElementById('tabSelectMobileTrigger');
+  const list = document.getElementById('tabSelectMobileList');
+  if (!root || !trigger || !list) return;
+
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const opening = list.hidden;
+    list.hidden = !opening;
+    trigger.setAttribute('aria-expanded', opening ? 'true' : 'false');
+  });
+
+  list.querySelectorAll('.tab-select-mobile-option').forEach((opt) => {
+    opt.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (opt.disabled) return;
+      const tab = opt.dataset.tab;
+      if (tab) {
+        closeTabMobileList();
+        switchTab(tab);
+      }
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!root.contains(e.target)) {
+      closeTabMobileList();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeTabMobileList();
+    }
+  });
+}
 
 // Initialize the application
 document.addEventListener('DOMContentLoaded', async function () {
@@ -288,6 +670,11 @@ function initializeTabState () {
     currentTab = savedTab;
   }
 
+  if (currentTab === 'ecommerce' || currentTab === 'autos') {
+    currentTab = 'auction';
+    localStorage.setItem('selectedTab', 'auction');
+  }
+
   // Update the UI to reflect the saved tab
   updateTabButtons();
   updateUIForTab(currentTab);
@@ -295,16 +682,18 @@ function initializeTabState () {
 
 // Update tab button states
 function updateTabButtons () {
-  // Remove active class from all tab buttons
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
+  document.querySelectorAll('.tab-navigation-desktop .tab-btn').forEach((btn) => {
     btn.classList.remove('active');
   });
 
-  // Add active class to the current tab button
-  const currentTabButton = document.querySelector(`[data-tab='${currentTab}']`);
+  const currentTabButton = document.querySelector(
+    `.tab-navigation-desktop .tab-btn[data-tab='${currentTab}']`
+  );
   if (currentTabButton) {
     currentTabButton.classList.add('active');
   }
+
+  syncTabMobileSelectUI();
 }
 
 // Initialize processing modules
@@ -348,22 +737,7 @@ function initializeEventListeners () {
     themeToggle.addEventListener('click', toggleTheme);
   }
 
-  // Currency selector
-  const currencySelect = document.getElementById('currencySelect');
-  if (currencySelect) {
-    // Set the saved currency value
-    currencySelect.value = currentCurrency;
-
-    currencySelect.addEventListener('change', handleCurrencyChange);
-    // Add refresh rates on double-click
-    currencySelect.addEventListener('dblclick', refreshRates);
-  }
-
-  // Rate status indicator
-  const rateStatus = document.getElementById('rateStatus');
-  if (rateStatus) {
-    rateStatus.addEventListener('click', refreshRates);
-  }
+  initCurrencyCustomSelect();
 
   // Additional notes character count
   const additionalNotes = document.getElementById('additionalNotes');
@@ -384,11 +758,19 @@ function initializeEventListeners () {
     });
   }
 
-  // Model selector event listeners
-  const modelSelect = document.getElementById('aiModelSelect');
-  if (modelSelect) {
-    modelSelect.addEventListener('change', updateModelSelectorForTab);
+  initAiModelCustomSelect();
+  initAuctionPlatformCustomSelect();
+  initTabMobileSelect();
+
+  const addMoreImagesBtn = document.getElementById('addMoreImagesBtn');
+  if (addMoreImagesBtn) {
+    addMoreImagesBtn.addEventListener('click', () => {
+      if (addMoreImagesBtn.disabled) return;
+      revealUploadAreaAndScroll();
+    });
   }
+
+  syncUploadAreaVisibility();
 }
 
 // Handle upload click
@@ -438,8 +820,10 @@ function handlePaste (event) {
   if (imageItems.length > 0) {
     event.preventDefault();
 
-    // Show paste feedback
-    uploadArea.classList.add('paste-active');
+    // Show paste feedback only when drop zone is visible
+    if (uploadArea && uploadArea.offsetParent !== null) {
+      uploadArea.classList.add('paste-active');
+    }
 
     imageItems.forEach((item) => {
       const file = item.getAsFile();
@@ -452,7 +836,9 @@ function handlePaste (event) {
 
     // Remove paste feedback after a short delay
     setTimeout(() => {
-      uploadArea.classList.remove('paste-active');
+      if (uploadArea) {
+        uploadArea.classList.remove('paste-active');
+      }
     }, 1000);
   }
 }
@@ -485,33 +871,33 @@ function handleDrop (event) {
 }
 
 // Compress image to reduce file size
-async function compressImage(file, maxWidth = 1920, maxHeight = 1920, quality = 0.8) {
+async function compressImage (file, maxWidth = 1920, maxHeight = 1920, quality = 0.8) {
   return new Promise((resolve) => {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     const img = new Image();
-    
-    img.onload = function() {
+
+    img.onload = function () {
       // Calculate new dimensions while maintaining aspect ratio
       let { width, height } = img;
-      
+
       if (width > maxWidth || height > maxHeight) {
         const ratio = Math.min(maxWidth / width, maxHeight / height);
         width *= ratio;
         height *= ratio;
       }
-      
+
       canvas.width = width;
       canvas.height = height;
-      
+
       // Draw and compress
       ctx.drawImage(img, 0, 0, width, height);
-      
+
       canvas.toBlob((blob) => {
         resolve(blob);
       }, 'image/jpeg', quality);
     };
-    
+
     img.src = URL.createObjectURL(file);
   });
 }
@@ -577,7 +963,7 @@ async function processFiles (files) {
           const quality = processedFile.size > 10 * 1024 * 1024 ? 0.6 : 0.7;
           const maxWidth = processedFile.size > 10 * 1024 * 1024 ? 1200 : 1600;
           const compressedBlob = await compressImage(processedFile, maxWidth, maxWidth, quality);
-          
+
           // Create a new File object with the compressed blob
           processedFile = new File([compressedBlob], processedFile.name, {
             type: 'image/jpeg',
@@ -641,6 +1027,11 @@ function displayImagePreview (imageData) {
   const additionalNotesSection = document.getElementById('additionalNotesSection');
   if (additionalNotesSection) {
     additionalNotesSection.style.display = 'block';
+    if (uploadedImages.length === 1) {
+      additionalNotesSection.classList.add('is-notes-collapsed');
+      const notesToggle = document.getElementById('notesSectionToggle');
+      if (notesToggle) notesToggle.setAttribute('aria-expanded', 'false');
+    }
   }
 
   // Show model selector section when first image is added
@@ -649,6 +1040,9 @@ function displayImagePreview (imageData) {
     modelSelectorSection.style.display = 'block';
     updateModelSelectorForTab();
   }
+
+  syncUploadAreaVisibility();
+  syncAuctionPlatformSectionVisibility();
 }
 
 // Remove image
@@ -670,6 +1064,9 @@ function removeImage (imageId) {
     const additionalNotesSection = document.getElementById('additionalNotesSection');
     if (additionalNotesSection) {
       additionalNotesSection.style.display = 'none';
+      additionalNotesSection.classList.add('is-notes-collapsed');
+      const notesToggle = document.getElementById('notesSectionToggle');
+      if (notesToggle) notesToggle.setAttribute('aria-expanded', 'false');
     }
 
     // Hide model selector section if no images remain
@@ -677,9 +1074,16 @@ function removeImage (imageId) {
     if (modelSelectorSection) {
       modelSelectorSection.style.display = 'none';
     }
+
+    const auctionPlatformSection = document.getElementById('auctionPlatformSection');
+    if (auctionPlatformSection) {
+      auctionPlatformSection.style.display = 'none';
+    }
   }
 
   updateGenerateButton();
+  syncUploadAreaVisibility();
+  syncAuctionPlatformSectionVisibility();
 }
 
 // Update generate button state
@@ -687,6 +1091,41 @@ function updateGenerateButton () {
   if (generateBtn) {
     generateBtn.disabled = uploadedImages.length === 0;
   }
+}
+
+/**
+ * When at least one image exists: hide main drop zone, show "Add" beside previews.
+ * When none: show drop zone, hide "Add".
+ */
+function syncUploadAreaVisibility () {
+  const area = document.getElementById('uploadArea');
+  const btn = document.getElementById('addMoreImagesBtn');
+  const maxImages = window.APP_CONFIG?.maxImages || 10;
+
+  if (!area) return;
+
+  if (uploadedImages.length >= 1) {
+    area.style.display = 'none';
+    if (btn) {
+      btn.style.display = 'flex';
+      btn.disabled = uploadedImages.length >= maxImages;
+    }
+  } else {
+    area.style.display = '';
+    if (btn) {
+      btn.style.display = 'none';
+      btn.disabled = false;
+    }
+  }
+}
+
+function revealUploadAreaAndScroll () {
+  const area = document.getElementById('uploadArea');
+  if (!area) return;
+  area.style.display = '';
+  requestAnimationFrame(() => {
+    area.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
 }
 
 // Generate listing with retry mechanism
@@ -731,23 +1170,25 @@ async function generateListing (retryCount = 0) {
     // Check if any files are too large for direct upload (4MB limit for Vercel)
     const imageFiles = uploadedImages.map((img) => img.file);
     const hasLargeFiles = imageFiles.some(file => file.size > 4 * 1024 * 1024);
-    
+
     let result;
-    
+
     if (hasLargeFiles) {
       // Use blob upload for large files
       console.log('Large files detected, using blob upload...');
       showToast('Uploading large images to cloud storage...', 'info');
-      
+
       // Upload files to blob storage
       const blobUrls = await blobService.uploadMultipleToBlob(imageFiles);
       console.log('Files uploaded to blob storage:', blobUrls);
-      
+
       // Get processor-specific AI prompt
       let aiPrompt = '';
       if (currentTab === 'auction') {
         aiPrompt = (auctionProcessor && auctionProcessor.buildAIPrompt)
-          ? auctionProcessor.buildAIPrompt({})
+          ? auctionProcessor.buildAIPrompt({
+            platform: getAuctionPlatformValue()
+          })
           : 'Generate auction listing content';
       } else if (currentTab === 'ecommerce') {
         aiPrompt = (ecommerceProcessor && ecommerceProcessor.buildAIPrompt)
@@ -766,9 +1207,7 @@ async function generateListing (retryCount = 0) {
       const additionalNotes = document.getElementById('additionalNotes');
       const notesValue = additionalNotes && additionalNotes.value.trim() ? additionalNotes.value.trim() : null;
 
-      // Get selected AI model
-      const selectedModel = document.getElementById('aiModelSelect');
-      const modelValue = selectedModel ? selectedModel.value : 'auto';
+      const modelValue = getAiModelValue();
 
       // Generate listing from blob URLs
       result = await blobService.generateListingFromBlobs(
@@ -786,7 +1225,9 @@ async function generateListing (retryCount = 0) {
       let aiPrompt = '';
       if (currentTab === 'auction') {
         aiPrompt = (auctionProcessor && auctionProcessor.buildAIPrompt)
-          ? auctionProcessor.buildAIPrompt({})
+          ? auctionProcessor.buildAIPrompt({
+            platform: getAuctionPlatformValue()
+          })
           : 'Generate auction listing content';
       } else if (currentTab === 'ecommerce') {
         aiPrompt = (ecommerceProcessor && ecommerceProcessor.buildAIPrompt)
@@ -811,11 +1252,7 @@ async function generateListing (retryCount = 0) {
         formData.append('additionalNotes', additionalNotes.value.trim());
       }
 
-      // Add selected AI model
-      const selectedModel = document.getElementById('aiModelSelect');
-      if (selectedModel) {
-        formData.append('aiModel', selectedModel.value);
-      }
+      formData.append('aiModel', getAiModelValue());
 
       // Call backend API using service
       result = await apiService.generateListing(formData);
@@ -1116,12 +1553,20 @@ async function copyToClipboard (elementId, type) {
 // Show toast notification
 function showToast (message, type = 'info') {
   const toast = document.getElementById('toast');
+  if (!toast) return;
+
+  if (toast._hideTimer) {
+    clearTimeout(toast._hideTimer);
+    toast._hideTimer = null;
+  }
+
   toast.textContent = message;
   toast.className = `toast ${type}`;
   toast.classList.add('show');
 
-  setTimeout(() => {
+  toast._hideTimer = setTimeout(() => {
     toast.classList.remove('show');
+    toast._hideTimer = null;
   }, 3000);
 }
 
@@ -1200,6 +1645,7 @@ function retryUpload () {
 
   // Update generate button
   updateGenerateButton();
+  syncUploadAreaVisibility();
 
   // Hide error and results, show upload section
   document.getElementById('errorState').style.display = 'none';
@@ -1306,8 +1752,13 @@ function copyDescriptionContent () {
     content = codeElement ? codeElement.textContent : '';
     type = 'HTML code';
   } else {
-    const previewElement = document.getElementById('descriptionContent');
-    content = previewElement ? previewElement.value : '';
+    // Preview shows rendered HTML; the textarea still holds raw markdown (**bold**).
+    const previewPane = document.getElementById('descriptionPreviewContent');
+    const textarea = document.getElementById('descriptionContent');
+    const fromPreview = previewPane?.innerText?.trim() || '';
+    const fromSource = textarea?.value?.trim() || '';
+    const raw = fromPreview.length > 0 ? fromPreview : fromSource;
+    content = stripMarkdownToPlainText(raw);
     type = 'description';
   }
 
@@ -1370,6 +1821,7 @@ function createNewListing () {
 
   // Update generate button
   updateGenerateButton();
+  syncUploadAreaVisibility();
 
   // Show upload section and hide results
   document.querySelector('.upload-section').style.display = 'block';
@@ -1427,23 +1879,14 @@ function stopProgressIndicator () {
   }
 }
 
-// Add CSS for toast types
-const style = document.createElement('style');
-style.textContent = `
-    .toast.success {
-        background: rgba(34, 197, 94, 0.2);
-        border-color: rgba(34, 197, 94, 0.3);
-    }
-    .toast.error {
-        background: rgba(239, 68, 68, 0.2);
-        border-color: rgba(239, 68, 68, 0.3);
-    }
-    .toast.warning {
-        background: rgba(245, 158, 11, 0.2);
-        border-color: rgba(245, 158, 11, 0.3);
-    }
-`;
-document.head.appendChild(style);
+function toggleAdditionalNotes () {
+  const section = document.getElementById('additionalNotesSection');
+  const btn = document.getElementById('notesSectionToggle');
+  if (!section || !btn) return;
+  section.classList.toggle('is-notes-collapsed');
+  const collapsed = section.classList.contains('is-notes-collapsed');
+  btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+}
 
 // Toggle function for historic sales data
 function toggleHistoricData () {
@@ -1474,11 +1917,7 @@ function switchTab (tab) {
   // Save selected tab to localStorage
   localStorage.setItem('selectedTab', tab);
 
-  // Update tab buttons
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
-    btn.classList.remove('active');
-  });
-  document.querySelector(`[data-tab='${tab}']`).classList.add('active');
+  updateTabButtons();
 
   // Update UI based on tab
   updateUIForTab(tab);
@@ -1520,6 +1959,9 @@ function clearTabContent () {
   const additionalNotesSection = document.getElementById('additionalNotesSection');
   if (additionalNotesSection) {
     additionalNotesSection.style.display = 'none';
+    additionalNotesSection.classList.add('is-notes-collapsed');
+    const notesToggle = document.getElementById('notesSectionToggle');
+    if (notesToggle) notesToggle.setAttribute('aria-expanded', 'false');
   }
 
   // Clear additional notes
@@ -1535,28 +1977,27 @@ function clearTabContent () {
     charCount.style.color = 'var(--text-muted)';
   }
 
-  // Reset model selector to auto
-  const modelSelect = document.getElementById('aiModelSelect');
-  if (modelSelect) {
-    modelSelect.value = 'auto';
-  }
+  setAiModelValue('auto', { closeList: true });
   updateModelSelectorForTab();
+
+  const modelSelectorSection = document.getElementById('modelSelectorSection');
+  if (modelSelectorSection) {
+    modelSelectorSection.style.display = 'none';
+  }
+  const auctionPlatformSection = document.getElementById('auctionPlatformSection');
+  if (auctionPlatformSection) {
+    auctionPlatformSection.style.display = 'none';
+  }
+
+  syncAuctionPlatformSectionVisibility();
+  syncUploadAreaVisibility();
 }
 
-// Update model selector based on current tab
+// Update model selector based on current tab (Claude rows always available; same as prior native select behavior)
 function updateModelSelectorForTab () {
-  const claudeOption = document.getElementById('claudeOption');
-  if (currentTab === 'health') {
-    // Show Claude option for health tab
-    if (claudeOption) {
-      claudeOption.style.display = 'block';
-    }
-  } else {
-    // Show Claude option for all tabs (auction, ecommerce, autos)
-    if (claudeOption) {
-      claudeOption.style.display = 'block';
-    }
-  }
+  document.querySelectorAll('.model-select-option-claude').forEach((el) => {
+    el.style.display = '';
+  });
 }
 
 // Update UI elements based on current tab
@@ -1619,6 +2060,8 @@ function updateUIForTab (tab) {
       autosProcessor.updateUI();
     }
   }
+
+  syncAuctionPlatformSectionVisibility();
 }
 
 // Legacy pricing functions removed - now handled by processors
@@ -1639,12 +2082,6 @@ function hideResults () {
 }
 
 // Currency handling functions
-function handleCurrencyChange (event) {
-  currentCurrency = event.target.value;
-  localStorage.setItem('selectedCurrency', currentCurrency);
-  currencyService.updateCurrencyDisplay(currentCurrency);
-}
-
 async function refreshRates () {
   await currencyService.refreshRates();
 }

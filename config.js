@@ -1,5 +1,5 @@
 // Auto-generated configuration file
-// Generated on: 2025-12-15T19:47:40.506Z
+// Generated on: 2026-04-21T19:10:37.692Z
 // Environment: development
 
 window.OPENAI_API_KEY = '';

@@ -61,7 +61,7 @@ class ListingController {
       // Process images
       Logger.debug(`Processing ${req.files.length} images`);
       Logger.debug(`Blob storage status: enabled=${config.blob.enabled}, token=${!!config.blob.token}`);
-      
+
       let processedImages;
       try {
         processedImages = await this.imageService.processImages(req.files);
@@ -109,8 +109,8 @@ class ListingController {
             timestamp: new Date().toISOString()
           });
         }
-      } else if (selectedModel === 'claude-3-5-haiku') {
-        // Use Claude Service for auction/ecommerce when Claude is selected
+      } else if (selectedModel === 'claude-3-5-haiku' || selectedModel === 'claude-3-5-sonnet') {
+        // Use Claude Service when a Claude model is selected
         try {
           result = await this.claudeService.generateListing(
             processedImages,
@@ -273,14 +273,14 @@ class ListingController {
             timestamp: new Date().toISOString()
           });
         }
-      } else if (selectedModel === 'claude-3-5-haiku') {
-        // Use Claude Service for auction/ecommerce when Claude is selected
+      } else if (selectedModel === 'claude-3-5-haiku' || selectedModel === 'claude-3-5-sonnet') {
         try {
           result = await this.claudeService.generateListing(
             processedImages,
             businessType,
             req.body.aiPrompt,
-            req.body.additionalNotes
+            req.body.additionalNotes,
+            selectedModel
           );
         } catch (claudeError) {
           console.error(`[${requestId}] Claude service error:`, claudeError);

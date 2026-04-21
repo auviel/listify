@@ -3,361 +3,110 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Listify by Auviel - AI-Powered Product Listings</title>
-    <meta name="description" content="Transform your product images into optimized listings for auction, ecommerce, and automotive markets using AI technology.">
-    
-    <!-- Favicon -->
+    <title>Listify by Auviel — AI product listings</title>
+    <meta name="description" content="Turn product photos into auction, ecommerce, and automotive listings with AI—descriptions, pricing, and structure in seconds.">
+
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16.png">
     <link rel="manifest" href="/images/site.webmanifest">
-    
-    <!-- Fonts -->
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- Font Awesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/iconoir-icons/iconoir@main/css/iconoir.css">
-    
-    <!-- Styles -->
     <link rel="stylesheet" href="/styles.css">
-    
-    <style>
-        .landing-container {
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 2rem;
-            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
-        }
-        
-        .landing-content {
-            max-width: 800px;
-            margin: 0 auto;
-        }
-        
-        .logo {
-            width: 120px;
-            height: 120px;
-            margin: 0 auto 2rem;
-            background: var(--glass-bg);
-            backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border);
-            border-radius: 30px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 3rem;
-            color: var(--accent-primary);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-        }
-        
-        .landing-title {
-            font-size: 3.5rem;
-            font-weight: 700;
-            margin-bottom: 1rem;
-            background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-primary) 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            color: var(--text-primary); /* Fallback for browsers that don't support background-clip */
-        }
-        
-        /* Light mode title */
-        [data-theme="light"] .landing-title {
-            background: linear-gradient(135deg, #1f2937 0%, #6366f1 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            color: #1f2937; /* Fallback */
-        }
-        
-        /* Dark mode title */
-        [data-theme="dark"] .landing-title {
-            background: linear-gradient(135deg, #f9fafb 0%, #8b5cf6 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            color: #f9fafb; /* Fallback */
-        }
-        
-        .landing-subtitle {
-            font-size: 1.5rem;
-            color: var(--text-secondary);
-            margin-bottom: 2rem;
-            font-weight: 400;
-        }
-        
-        /* Light mode subtitle */
-        [data-theme="light"] .landing-subtitle {
-            color: #6b7280;
-        }
-        
-        /* Dark mode subtitle */
-        [data-theme="dark"] .landing-subtitle {
-            color: #9ca3af;
-        }
-        
-        .landing-description {
-            font-size: 1.1rem;
-            color: var(--text-secondary);
-            margin-bottom: 3rem;
-            line-height: 1.6;
-            max-width: 600px;
-            margin-left: auto;
-            margin-right: auto;
-        }
-        
-        /* Light mode description */
-        [data-theme="light"] .landing-description {
-            color: #4b5563;
-        }
-        
-        /* Dark mode description */
-        [data-theme="dark"] .landing-description {
-            color: #d1d5db;
-        }
-        
-        .features-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 2rem;
-            margin: 3rem 0;
-        }
-        
-        .feature-card {
-            background: var(--glass-bg);
-            backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border);
-            border-radius: 20px;
-            padding: 2rem;
-            text-align: center;
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-        
-        .feature-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-        }
-        
-        .feature-icon {
-            font-size: 2.5rem;
-            color: var(--accent-primary);
-            margin-bottom: 1rem;
-        }
-        
-        .feature-title {
-            font-size: 1.25rem;
-            font-weight: 600;
-            color: var(--text-primary);
-            margin-bottom: 0.5rem;
-        }
-        
-        .feature-description {
-            color: var(--text-secondary);
-            font-size: 0.95rem;
-            line-height: 1.5;
-        }
-        
-        .cta-section {
-            margin-top: 4rem;
-        }
-        
-        .go-to-app-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.75rem;
-            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
-            color: white;
-            padding: 1rem 2rem;
-            border-radius: 50px;
-            text-decoration: none;
-            font-weight: 600;
-            font-size: 1.1rem;
-            transition: all 0.3s ease;
-            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.3);
-            border: 2px solid transparent;
-        }
-        
-        .go-to-app-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 15px 40px rgba(99, 102, 241, 0.4);
-            color: white;
-        }
-        
-        /* Light mode button adjustments */
-        [data-theme="light"] .go-to-app-btn {
-            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-            color: white;
-            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4);
-        }
-        
-        [data-theme="light"] .go-to-app-btn:hover {
-            background: linear-gradient(135deg, #5b5cf0 0%, #7c3aed 100%);
-            color: white;
-            box-shadow: 0 15px 40px rgba(99, 102, 241, 0.5);
-        }
-        
-        .version-badge {
-            background: var(--glass-bg);
-            backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border);
-            padding: 0.5rem 1rem;
-            border-radius: 20px;
-            font-size: 0.9rem;
-            color: var(--text-secondary);
-            margin-top: 2rem;
-            display: inline-block;
-        }
-        
-        /* Light mode version badge */
-        [data-theme="light"] .version-badge {
-            background: rgba(255, 255, 255, 0.8);
-            border: 1px solid rgba(0, 0, 0, 0.1);
-            color: #374151;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        }
-        
-        /* Dark mode version badge */
-        [data-theme="dark"] .version-badge {
-            background: rgba(0, 0, 0, 0.3);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            color: #9ca3af;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-        }
-        
-        .footer-landing {
-            margin-top: 4rem;
-            padding-top: 2rem;
-            border-top: 1px solid var(--glass-border);
-            color: var(--text-secondary);
-            font-size: 0.9rem;
-        }
-        
-        /* Light mode footer */
-        [data-theme="light"] .footer-landing {
-            color: #6b7280;
-            border-top: 1px solid rgba(0, 0, 0, 0.1);
-        }
-        
-        /* Dark mode footer */
-        [data-theme="dark"] .footer-landing {
-            color: #9ca3af;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-        }
-        
-        @media (max-width: 768px) {
-            .landing-title {
-                font-size: 2.5rem;
-            }
-            
-            .landing-subtitle {
-                font-size: 1.25rem;
-            }
-            
-            .features-grid {
-                grid-template-columns: 1fr;
-                gap: 1.5rem;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="/landing.css">
 </head>
-<body>
-    <div class="landing-container">
-        <div class="landing-content">
-            <!-- Logo -->
-            <div class="logo">
-                <i class="iconoir-magic-wand"></i>
+<body class="landing-body">
+    <div class="landing-shell">
+        <header class="landing-top">
+            <a href="/" class="landing-brand" aria-label="Listify home">
+                <span class="landing-brand-text">Listify <span class="landing-brand-meta">by Auviel</span></span>
+            </a>
+            <div class="landing-top-actions">
+                <a href="/app" class="landing-link-quiet">Open app</a>
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+                    <i class="iconoir-sun-light light-icon"></i>
+                    <i class="iconoir-half-moon dark-icon"></i>
+                </button>
             </div>
-            
-            <!-- Main Content -->
-            <h1 class="landing-title">Listify</h1>
-            <p class="landing-subtitle">by Auviel</p>
-            <p class="landing-description">
-                Transform your product images into optimized listings for auction, ecommerce, and automotive markets using advanced AI technology. Generate compelling descriptions, competitive pricing, and market research data in seconds.
-            </p>
-            
-            <!-- Features -->
-            <div class="features-grid">
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="iconoir-sparks"></i>
-                    </div>
-                    <h3 class="feature-title">AI-Powered Analysis</h3>
-                    <p class="feature-description">Advanced image recognition and market analysis using OpenAI technology</p>
+        </header>
+
+        <main>
+            <section class="landing-hero" aria-labelledby="landing-heading">
+                <p class="landing-eyebrow">Listings from photos</p>
+                <h1 id="landing-heading">Ship listings faster</h1>
+                <p class="landing-lead">
+                    Upload product images and get structured copy, pricing signals, and channel-ready text for auction, ecommerce, and automotive—without starting from a blank page.
+                </p>
+                <div class="landing-cta-row">
+                    <a href="/app" class="landing-btn-primary">
+                        Get started
+                        <i class="iconoir-arrow-right" aria-hidden="true"></i>
+                    </a>
+                    <p class="landing-cta-note">Opens the listing workspace</p>
                 </div>
-                
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="iconoir-graph-up"></i>
-                    </div>
-                    <h3 class="feature-title">Market Research</h3>
-                    <p class="feature-description">Real-time pricing data and competitive market analysis</p>
+            </section>
+
+            <section class="landing-features" aria-labelledby="features-heading">
+                <h2 id="features-heading" class="landing-section-label">What you get</h2>
+                <div class="landing-feature-grid">
+                    <article class="landing-feature-card">
+                        <div class="landing-feature-icon-wrap" aria-hidden="true">
+                            <i class="iconoir-sparks"></i>
+                        </div>
+                        <h3>AI image analysis</h3>
+                        <p>Understands your photos and drafts titles, bullets, and specs tuned to your listing type.</p>
+                    </article>
+                    <article class="landing-feature-card">
+                        <div class="landing-feature-icon-wrap" aria-hidden="true">
+                            <i class="iconoir-graph-up"></i>
+                        </div>
+                        <h3>Market-aware pricing</h3>
+                        <p>Surfaces competitive context so you can price with confidence, not guesswork.</p>
+                    </article>
+                    <article class="landing-feature-card">
+                        <div class="landing-feature-icon-wrap" aria-hidden="true">
+                            <i class="iconoir-smartphone-device"></i>
+                        </div>
+                        <h3>Built for channels</h3>
+                        <p>Optimized flows for auction, ecommerce, health, and automotive—where you already sell.</p>
+                    </article>
+                    <article class="landing-feature-card">
+                        <div class="landing-feature-icon-wrap" aria-hidden="true">
+                            <i class="iconoir-globe"></i>
+                        </div>
+                        <h3>Multi-currency</h3>
+                        <p>CAD and NGN with live rates so buyers see familiar numbers.</p>
+                    </article>
                 </div>
-                
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="iconoir-smartphone-device"></i>
-                    </div>
-                    <h3 class="feature-title">Multi-Platform</h3>
-                    <p class="feature-description">Optimized for auction, ecommerce, and automotive listings</p>
-                </div>
-                
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="iconoir-globe"></i>
-                    </div>
-                    <h3 class="feature-title">Multi-Currency</h3>
-                    <p class="feature-description">Support for CAD and NGN with real-time conversion</p>
-                </div>
+            </section>
+
+            <div class="landing-bottom">
+                <span class="landing-version">v2.3.2</span>
+                <p class="landing-footer">&copy; 2026 Auviel. All rights reserved.</p>
             </div>
-            
-            <!-- CTA Section -->
-            <div class="cta-section">
-                <a href="/app" class="go-to-app-btn">
-                    <i class="iconoir-arrow-right"></i>
-                    Go to App
-                </a>
-                <div class="version-badge">v2.3.2</div>
-            </div>
-            
-            <!-- Footer -->
-            <div class="footer-landing">
-                <p>&copy; 2025 Auviel. All rights reserved.</p>
-            </div>
-        </div>
+        </main>
     </div>
-    
-    <!-- Theme Toggle -->
-    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" style="position: fixed; top: 2rem; right: 2rem;">
-        <i class="iconoir-sun-light light-icon"></i>
-        <i class="iconoir-half-moon dark-icon"></i>
-    </button>
-    
-    <!-- Scripts -->
+
     <script>
-        // Theme management
         function initializeTheme() {
             const savedTheme = localStorage.getItem('theme') || 'dark';
             document.documentElement.setAttribute('data-theme', savedTheme);
         }
-        
+
         function toggleTheme() {
             const currentTheme = document.documentElement.getAttribute('data-theme');
             const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
             document.documentElement.setAttribute('data-theme', newTheme);
             localStorage.setItem('theme', newTheme);
         }
-        
-        // Initialize
-        document.addEventListener('DOMContentLoaded', function() {
+
+        document.addEventListener('DOMContentLoaded', function () {
             initializeTheme();
-            
+
             const themeToggle = document.getElementById('themeToggle');
             if (themeToggle) {
                 themeToggle.addEventListener('click', toggleTheme);
