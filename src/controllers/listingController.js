@@ -399,7 +399,7 @@ class ListingController {
       status: 'healthy',
       timestamp: new Date().toISOString(),
       environment: config.server.env,
-      version: process.env.npm_package_version || '1.0.0',
+      version: process.env.npm_package_version || '2.4.0',
       uptime: process.uptime(),
       memory: process.memoryUsage(),
       config: {
@@ -436,7 +436,7 @@ class ListingController {
   getApiInfo (req, res) {
     const apiInfo = {
       name: 'Listify by Auviel API',
-      version: '2.0.0',
+      version: process.env.npm_package_version || '2.4.0',
       description: 'AI-powered product listing generation service',
       endpoints: {
         'POST /api/generate': 'Generate product listing from images',

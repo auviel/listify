@@ -1,6 +1,6 @@
 {
   "name": "listify-by-auviel",
-  "version": "2.3.2",
+  "version": "2.4.0",
   "description": "Listify by Auviel - AI-powered product listing generation for auction, ecommerce, and automotive markets",
   "main": "src/server.js",
   "scripts": {

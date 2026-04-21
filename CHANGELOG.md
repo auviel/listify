@@ -1,6 +1,17 @@
 # Listify by Auviel - Complete Changelog
 
-## Version 2.3.2 - Direct Blob Upload & Vercel Optimization (Latest)
+## Version 2.4.0 - Results UI, description preview, and listing polish (Latest)
+
+**Release Date:** April 2026
+
+### Highlights
+
+- Results layout: image row, title and copy controls, pricing cards, description header actions
+- Description preview: tighter spacing, markdown list rendering without double line breaks, improved copy-to-clipboard plain text
+- Copy button hover contrast; historic sales section order; landing page styling
+- Version bump and API info alignment
+
+## Version 2.3.2 - Direct Blob Upload & Vercel Optimization
 
 **Release Date:** January 2025
 
